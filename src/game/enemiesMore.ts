@@ -4,6 +4,7 @@ import type { Enemy, EnemyManager } from './enemies';
 import { ZONE } from './fx';
 import type { Game } from './game';
 import { ARENA } from './world';
+import { rnd } from '../core/rand';
 
 /** 歩く向きと速さの倍率。null のときは、ふつうの歩き（速度の設定）をしない。 */
 type Steer = { tx: number; tz: number; speed: number } | null;
@@ -80,7 +81,7 @@ export class MoreEnemies {
     const p = this.g.player;
     const out: { x: number; z: number }[] = [];
     for (const a of [Math.PI * 0.6, -Math.PI * 0.6, Math.PI, Math.PI * 0.35, -Math.PI * 0.35]) {
-      const yaw = p.yaw + a + (Math.random() - 0.5) * 0.4;
+      const yaw = p.yaw + a + (rnd() - 0.5) * 0.4;
       out.push({ x: p.pos.x + Math.sin(yaw) * r, z: p.pos.z + Math.cos(yaw) * r });
     }
     if (e) out.sort((u, v) => Math.hypot(v.x - e.x, v.z - e.z) - Math.hypot(u.x - e.x, u.z - e.z));
@@ -96,16 +97,16 @@ export class MoreEnemies {
   /** 少し止まって向きを決め、その方向へまっすぐ走る。走っている間は曲がらない。 */
   private roomba(e: Enemy, dt: number, tx: number, tz: number): Steer {
     const w = e.w;
-    w.go = (w.go ?? Math.random()) - dt;
+    w.go = (w.go ?? rnd()) - dt;
     if (e.aiState === 0) {
       if (w.go <= 0) {
         e.aiState = 1;
-        const j = (Math.random() - 0.5) * 0.5;
+        const j = (rnd() - 0.5) * 0.5;
         const c = Math.cos(j);
         const s = Math.sin(j);
         w.dx = tx * c - tz * s;
         w.dz = tx * s + tz * c;
-        w.go = 1.3 + Math.random() * 0.6;
+        w.go = 1.3 + rnd() * 0.6;
       }
       return { tx, tz, speed: 0.35 };
     }
@@ -152,7 +153,7 @@ export class MoreEnemies {
         w.drop = 0.4;
         this.m.spawn('robovac', e.x - w.dx * (e.radius + 1), e.z - w.dz * (e.radius + 1));
       }
-      if (Math.random() < dt * 20) g.fx.dust({ x: e.x, y: e.y - e.halfH, z: e.z }, 1.4, 0xcbb89a, 1);
+      if (rnd() < dt * 20) g.fx.dust({ x: e.x, y: e.y - e.halfH, z: e.z }, 1.4, 0xcbb89a, 1);
       if (e.ai <= 0) {
         e.aiState = 3;
         e.ai = 1.1;
@@ -167,7 +168,7 @@ export class MoreEnemies {
     }
     if (e.ai <= 0) {
       e.aiState = 0;
-      e.ai = (1.6 + Math.random()) * this.m.rage(e);
+      e.ai = (1.6 + rnd()) * this.m.rage(e);
     }
     return { tx, tz, speed: 0.2 };
   }
@@ -213,7 +214,7 @@ export class MoreEnemies {
       steer = { tx: -tx, tz: -tz, speed: 0.6 };
       if (e.ai <= 0) {
         e.aiState = 0;
-        e.ai = 2.6 + Math.random() * 1.8;
+        e.ai = 2.6 + rnd() * 1.8;
       }
     }
     // 浮く高さへ近づける（重力に逆らう分も足す）
@@ -229,7 +230,7 @@ export class MoreEnemies {
     e.ai -= dt;
     if (e.ai < 0.5 && dist < 22) e.telegraph = 1;
     if (e.ai <= 0) {
-      e.ai = 3 + Math.random() * 1.4;
+      e.ai = 3 + rnd() * 1.4;
       if (dist < 22) for (const a of [-0.3, 0, 0.3]) this.can(e, a);
     }
     if (dist < 6) return { tx: -tx, tz: -tz, speed: 0.5 };
@@ -261,8 +262,8 @@ export class MoreEnemies {
       } else if (w.mode === 1) {
         // 缶の雨: ノリコのまわりに赤い円を出し、空から落とす
         for (let k = 0; k < 7; k++) {
-          const a = Math.random() * Math.PI * 2;
-          const r = k === 0 ? 0 : 2 + Math.random() * 6;
+          const a = rnd() * Math.PI * 2;
+          const r = k === 0 ? 0 : 2 + rnd() * 6;
           this.m.shell({ x: p.x, y: p.y + 14, z: p.z }, { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }, 1.3 + k * 0.08, 0, 2.2, e.dmg * 1.6, e.def.name, { emoji: '🥫' });
         }
         g.hud.toast('缶の雨だ！ 赤い円から出ろ！', 'warn');
@@ -286,7 +287,7 @@ export class MoreEnemies {
     // 最初の回りこみは早めに
     if (w.init === undefined) {
       w.init = 1;
-      e.ai = 0.8 + Math.random() * 1.2;
+      e.ai = 0.8 + rnd() * 1.2;
     }
     e.ai -= dt;
     if (e.aiState === 0) {
@@ -320,7 +321,7 @@ export class MoreEnemies {
     if (e.aiState === 2) {
       if (e.ai <= 0) {
         e.aiState = 0;
-        e.ai = 4 + Math.random() * 2.5;
+        e.ai = 4 + rnd() * 2.5;
       }
       return { tx: w.dx, tz: w.dz, speed: 2 };
     }
@@ -360,7 +361,7 @@ export class MoreEnemies {
         g.hud.toast('忍者頭領が分身を呼んだ！', 'warn');
       }
       e.aiState = 0;
-      e.ai = (2.4 + Math.random()) * this.m.rage(e);
+      e.ai = (2.4 + rnd()) * this.m.rage(e);
       return { tx, tz, speed: 0 };
     }
     e.aiState = 0;
@@ -388,7 +389,7 @@ export class MoreEnemies {
   /** 応援団員: 前に出ず、少し離れた所から仲間を応援する。 */
   private cheer(e: Enemy, dt: number, dist: number, tx: number, tz: number): Steer {
     const w = e.w;
-    w.cheer = (w.cheer ?? 1.5 + Math.random() * 2) - dt;
+    w.cheer = (w.cheer ?? 1.5 + rnd() * 2) - dt;
     if (w.cheer <= 0) {
       w.cheer = 3.5;
       this.rally(e, 8, 0.15, 4);
@@ -427,8 +428,8 @@ export class MoreEnemies {
       const p = g.player.pos;
       const muzzle = { x: e.x + Math.sin(e.yaw) * 3, y: e.y + 2.2, z: e.z + Math.cos(e.yaw) * 3 };
       for (let k = 0; k < 5; k++) {
-        const a = Math.random() * Math.PI * 2;
-        const r = k === 0 ? 0 : 2 + Math.random() * 4;
+        const a = rnd() * Math.PI * 2;
+        const r = k === 0 ? 0 : 2 + rnd() * 4;
         this.m.shell(muzzle, { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }, 1.3 + k * 0.1, 6, 3.2, e.dmg * 2, e.def.name);
       }
       g.fx.dust(muzzle, 1.4, 0x888888, 5);

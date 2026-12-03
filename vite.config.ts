@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execSync } from 'node:child_process';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const logDir = path.join(projectRoot, 'logs');
@@ -39,7 +40,20 @@ function fileLogPlugin(): Plugin {
   };
 }
 
+/** ゲームの版: ビルドしたときのコミット（変更が残っていれば -dirty を付ける）。開発サーバーでは dev */
+function buildVer(command: string): string {
+  if (command !== 'build') return 'dev';
+  try {
+    const rev = execSync('git rev-parse --short=10 HEAD', { cwd: projectRoot }).toString().trim();
+    const dirty = execSync('git status --porcelain -- src index.html public', { cwd: projectRoot }).toString().trim();
+    return dirty ? `${rev}-dirty` : rev;
+  } catch {
+    return 'unknown';
+  }
+}
+
 export default defineConfig(({ command }) => ({
+  define: { __BUILD_VER__: JSON.stringify(buildVer(command)) },
   // ビルドは相対パスにする（GitHub Pages の https://<user>.github.io/<リポジトリ>/ でも、そのまま動くように）
   base: command === 'build' ? './' : '/',
   plugins: [fileLogPlugin()],

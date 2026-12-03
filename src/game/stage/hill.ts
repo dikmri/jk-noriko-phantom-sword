@@ -10,6 +10,7 @@ import { ARENA, Prop, WorldMap } from '../world';
 import { DAY_SKY, Stage } from './index';
 import { HeightGrid, smoothstep, terrainMesh } from './terrain';
 import { grass, gravel } from './textures';
+import { rnd } from '../../core/rand';
 
 /** 丘の中心・裾の半径・頂上の平らな所の半径と高さ */
 const HC = { x: 6, z: 20 };
@@ -240,16 +241,16 @@ export function hill(g: Game, w: WorldMap): Stage {
       // ---- 落石: 頂上の縁に赤い円で予告し、ノリコの方へ転がす
       rockT -= dt;
       if (rockT <= 0) {
-        rockT = 18 + Math.random() * 8;
+        rockT = 18 + rnd() * 8;
         const p = g.player.pos;
-        const a = Math.atan2(p.z - HC.z, p.x - HC.x) + (Math.random() - 0.5) * 0.8;
+        const a = Math.atan2(p.z - HC.z, p.x - HC.x) + (rnd() - 0.5) * 0.8;
         const x = HC.x + Math.cos(a) * (TOP_R - 1.5);
         const z = HC.z + Math.sin(a) * (TOP_R - 1.5);
         const gy = grid.at(x, z);
         g.fx.ring({ x, y: gy + 0.1, z }, 1.4, 1.8, ZONE.enemy, 1.4, 0.9);
         g.hud.toast('落石注意！ 頂上から大岩が転がってくる！', 'warn');
         g.audio.warn();
-        const prop = w.spawnProp('rock', { x, y: gy + 0.3, z }, Math.random() * 6, { hot: 30, dmgMul: 1.4, life: 30 });
+        const prop = w.spawnProp('rock', { x, y: gy + 0.3, z }, rnd() * 6, { hot: 30, dmgMul: 1.4, life: 30 });
         if (prop) {
           prop.body.setLinvel({ x: Math.cos(a) * 6, y: 1, z: Math.sin(a) * 6 }, true);
           rocks.push({ prop, cd: 0 });
@@ -268,7 +269,7 @@ export function hill(g: Game, w: WorldMap): Stage {
         const v = r.prop.body.linvel();
         const sp = Math.hypot(v.x, v.y, v.z);
         if (sp > 2) w.heat(r.prop, 1);
-        if (sp > 4 && Math.random() < dt * 10) g.fx.dust({ x: t.x, y: t.y - r.prop.half.y, z: t.z }, 1, 0xb0a080, 1);
+        if (sp > 4 && rnd() < dt * 10) g.fx.dust({ x: t.x, y: t.y - r.prop.half.y, z: t.z }, 1, 0xb0a080, 1);
         // ノリコをひく
         const p = g.player;
         if (r.cd <= 0 && sp > 4 && Math.hypot(p.pos.x - t.x, p.pos.y + 0.9 - t.y, p.pos.z - t.z) < r.prop.half.y + 0.7) {

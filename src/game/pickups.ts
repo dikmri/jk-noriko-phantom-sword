@@ -4,6 +4,7 @@ import { V3 } from '../core/vec';
 import { log } from '../log';
 import { TUNE } from './defs';
 import type { Game } from './game';
+import { rnd } from '../core/rand';
 
 interface Gem {
   x: number; y: number; z: number;
@@ -53,11 +54,11 @@ export class Pickups {
   dropXp(pos: V3, value: number): void {
     if (this.gems.length >= TUNE.maxGems) {
       // 多すぎるときは、既にある結晶へまとめる
-      this.gems[Math.floor(Math.random() * this.gems.length)].value += value;
+      this.gems[Math.floor(rnd() * this.gems.length)].value += value;
       return;
     }
-    const a = Math.random() * Math.PI * 2;
-    this.gems.push({ x: pos.x, y: Math.max(0.4, pos.y), z: pos.z, vx: Math.cos(a) * 2, vy: 4 + Math.random() * 2, vz: Math.sin(a) * 2, value, fly: false, spin: Math.random() * 6 });
+    const a = rnd() * Math.PI * 2;
+    this.gems.push({ x: pos.x, y: Math.max(0.4, pos.y), z: pos.z, vx: Math.cos(a) * 2, vy: 4 + rnd() * 2, vz: Math.sin(a) * 2, value, fly: false, spin: rnd() * 6 });
   }
 
   dropItem(kind: ItemKind, pos: V3, amount = 1): void {

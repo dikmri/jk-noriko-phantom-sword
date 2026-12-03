@@ -10,6 +10,7 @@ import type { Game } from '../game';
 import { ARENA, Prop, WorldMap } from '../world';
 import { DAY_SKY, Stage } from './index';
 import { grass, gravel, water } from './textures';
+import { rnd } from '../../core/rand';
 
 /** 池の中心と半径（楕円） */
 const PX = 0;
@@ -175,7 +176,7 @@ export function park(g: Game, w: WorldMap): Stage {
       for (let k = 0; k < 6; k++) {
         const sp = duckSprite();
         w.root.add(sp);
-        ducks.push({ sp, a: Math.random() * 6, r: 0.25 + Math.random() * 0.45, v: (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random() * 0.06) });
+        ducks.push({ sp, a: rnd() * 6, r: 0.25 + rnd() * 0.45, v: (rnd() < 0.5 ? -1 : 1) * (0.05 + rnd() * 0.06) });
       }
     },
 
@@ -246,7 +247,7 @@ export function park(g: Game, w: WorldMap): Stage {
         fountainPhase = 'bubble';
       }
       if (fountainPhase === 'bubble') {
-        if (Math.random() < dt * 30) g.fx.spawn({ pos: { x: FOUNTAIN.x + (Math.random() - 0.5) * 3, y: 0.7, z: FOUNTAIN.z + (Math.random() - 0.5) * 3 }, vel: { x: 0, y: 2 + Math.random() * 2, z: 0 }, grav: -8, life: 0.5, size: 0.3, size2: 0.15, color: 0xdff4ff, shape: 0, alpha: 0.9 });
+        if (rnd() < dt * 30) g.fx.spawn({ pos: { x: FOUNTAIN.x + (rnd() - 0.5) * 3, y: 0.7, z: FOUNTAIN.z + (rnd() - 0.5) * 3 }, vel: { x: 0, y: 2 + rnd() * 2, z: 0 }, grav: -8, life: 0.5, size: 0.3, size2: 0.15, color: 0xdff4ff, shape: 0, alpha: 0.9 });
         if (fountainT <= 0) {
           fountainPhase = 'burst';
           fountainT = 1.4;
@@ -259,13 +260,13 @@ export function park(g: Game, w: WorldMap): Stage {
           const k = Math.min(1, (1.4 - fountainT) / 0.15) * Math.min(1, fountainT / 0.4);
           column.scale.set(1, Math.max(0.01, k), 1);
         }
-        if (Math.random() < dt * 60) {
-          const a = Math.random() * Math.PI * 2;
-          g.fx.spawn({ pos: { x: FOUNTAIN.x, y: 6 + Math.random() * 4, z: FOUNTAIN.z }, vel: { x: Math.cos(a) * 3, y: 2, z: Math.sin(a) * 3 }, grav: -14, life: 1, size: 0.5, size2: 0.2, color: 0xe8f8ff, shape: 0, alpha: 0.9 });
+        if (rnd() < dt * 60) {
+          const a = rnd() * Math.PI * 2;
+          g.fx.spawn({ pos: { x: FOUNTAIN.x, y: 6 + rnd() * 4, z: FOUNTAIN.z }, vel: { x: Math.cos(a) * 3, y: 2, z: Math.sin(a) * 3 }, grav: -14, life: 1, size: 0.5, size2: 0.2, color: 0xe8f8ff, shape: 0, alpha: 0.9 });
         }
         if (fountainT <= 0) {
           fountainPhase = 'idle';
-          fountainT = 7 + Math.random() * 3;
+          fountainT = 7 + rnd() * 3;
           if (column) column.visible = false;
         }
       }
@@ -473,9 +474,9 @@ function burst(g: Game, w: WorldMap): void {
 function splash(g: Game, x: number, z: number, size: number): void {
   const at = { x, y: WATER_Y + 0.1, z };
   for (let i = 0; i < 8 + size * 6; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const sp = 1.5 + Math.random() * 3 * size;
-    g.fx.spawn({ pos: at, vel: { x: Math.cos(a) * sp, y: 3 + Math.random() * 4 * size, z: Math.sin(a) * sp }, grav: -14, life: 0.7, size: 0.3, size2: 0.12, color: 0xdff4ff, shape: 0, alpha: 0.9 });
+    const a = rnd() * Math.PI * 2;
+    const sp = 1.5 + rnd() * 3 * size;
+    g.fx.spawn({ pos: at, vel: { x: Math.cos(a) * sp, y: 3 + rnd() * 4 * size, z: Math.sin(a) * sp }, grav: -14, life: 0.7, size: 0.3, size2: 0.12, color: 0xdff4ff, shape: 0, alpha: 0.9 });
   }
   g.fx.ring(at, 0.2, 1.2 * size, 0xdff4ff, 0.4);
   g.audio.splash(size);

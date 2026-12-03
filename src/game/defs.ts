@@ -318,12 +318,39 @@ export const ENDLESS_MIX: [string, number][] = [
 ];
 
 // ------------------------------------------------------------------ 遊び方（通し・エンドレス）と、面ごとの強さ
-export type GameMode = 'story' | 'endless';
+export type GameMode = 'story' | 'endless' | 'speed';
 
 export const MODES: { id: GameMode; name: string; emoji: string; desc: string }[] = [
   { id: 'story', name: '3 面通し', emoji: '🎒', desc: '育てたまま 3 つの現場を回る。面が進むと、新しい敵と新しいボスが出る。' },
+  { id: 'speed', name: 'スピードアタック', emoji: '⏱️', desc: '敵を倒すほど時間が進み、ボスが早く来る（倒せないと進まない）。次のボスは、いまのボスを倒してから来る。3 面クリアまでの速さを競う。オンラインランキングつき。' },
   { id: 'endless', name: 'エンドレス', emoji: '♾️', desc: 'ラスボスを倒しても終わらない。強くなったラスボスが次々に来る。どこまで耐えられるか。' },
 ];
+
+/**
+ * スピードアタックの調整。進行の時計は、敵を倒した分だけ進む（ふだんの 1 面 = 600 秒ぶん）。
+ * credit: ふつうの敵 1 体の経験値 1 あたりに進む秒数 / boss: ボスを倒すと進む秒数 / elite: エリートの倍率
+ * spawn: 敵の出る数の倍率 / xp: 経験値の倍率
+ * breather: ボスがいなくなってから次のボスを出すまでの秒数（ゲーム内の時間）
+ * overdue: ボス戦がこの秒数より長引いたら、ボスが生きていても次のボスを出す
+ * maxBosses: 同時に生きているボスの上限
+ */
+export const SPEED = { credit: 0.7, boss: 18, elite: 2.5, spawn: 1.4, xp: 1.25, breather: 4, overdue: 45, maxBosses: 3 };
+
+/**
+ * スピードアタックで、次のボス（count 体）を出してよいか。
+ * clock: 進行の時計 / at: 次のボスの時刻 / alive: 生きているボスの数
+ * sinceSpawn: 最後にボスが出てからの秒数 / sinceKill: 最後にボスを倒してからの秒数（どちらもまだなら Infinity）
+ */
+export function speedBossReady(p: { clock: number; at: number; alive: number; count: number; sinceSpawn: number; sinceKill: number }): boolean {
+  if (p.clock < p.at) return false;
+  if (p.alive + p.count > SPEED.maxBosses) return false;
+  return p.alive === 0 ? p.sinceKill >= SPEED.breather : p.sinceSpawn >= SPEED.overdue;
+}
+
+/** スピードアタックの進行の時計は、まだ出ていないボス（bosses[next]）の時刻の手前で止める。 */
+export function speedProgressCap(progress: number, bosses: readonly { at: number }[], next: number): number {
+  return next < bosses.length ? Math.min(progress, bosses[next].at) : progress;
+}
 
 /** 通しで回る面の数 */
 export const STORY_STAGES = 3;

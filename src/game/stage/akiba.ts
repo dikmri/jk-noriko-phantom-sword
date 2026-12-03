@@ -11,6 +11,7 @@ import { ARENA, Chunk, Prop, WorldMap } from '../world';
 import type { Stage } from './index';
 import { asphalt, neonSign, sidewalk } from './textures';
 import { boxPile } from './yard';
+import { rnd } from '../../core/rand';
 
 /** 中央通り（東西）の半分の幅と、南北の通りの半分の幅 */
 const ROAD = 7;
@@ -217,14 +218,14 @@ export function akiba(g: Game, w: WorldMap): Stage {
       } else if (phase === 'warn' && phaseT <= 0) {
         phase = 'drive';
         phaseT = DRIVE_TIME;
-        laneT.forEach((_, i) => (laneT[i] = Math.random() * 0.6));
+        laneT.forEach((_, i) => (laneT[i] = rnd() * 0.6));
         log('akiba.traffic', { phase: 'drive' }, { time: Math.round(g.time) });
       } else if (phase === 'drive') {
         if (phaseT > 0) {
           LANES.forEach(([lz, dir], i) => {
             laneT[i] -= dt;
             if (laneT[i] > 0 || cars.length >= CAR_CAP) return;
-            laneT[i] = 1.1 + Math.random() * 1.3;
+            laneT[i] = 1.1 + rnd() * 1.3;
             spawnCar(lz, dir);
           });
         } else if (!cars.length) {
@@ -277,7 +278,7 @@ export function akiba(g: Game, w: WorldMap): Stage {
       trainT -= dt;
       if (trainT <= 0 && trainZ > 900) {
         trainZ = -ARENA - 90;
-        trainT = 36 + Math.random() * 10;
+        trainT = 36 + rnd() * 10;
         log('akiba.train', {}, { time: Math.round(g.time) });
       }
       if (train && trainZ < 900) {
@@ -286,7 +287,7 @@ export function akiba(g: Game, w: WorldMap): Stage {
         train.visible = true;
         const pd = Math.abs(g.player.pos.x - RAIL_X);
         const near = Math.abs(trainZ - g.player.pos.z) < 50;
-        if (near && pd < 26 && Math.random() < dt * 6) {
+        if (near && pd < 26 && rnd() < dt * 6) {
           g.fx.shake('S');
           g.audio.crumble(0.25);
         }
@@ -309,7 +310,7 @@ export function akiba(g: Game, w: WorldMap): Stage {
     const body = g.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, 0.75, lz));
     // 敵と物だけを押す（ノリコとは物理的にはぶつからない。はねる処理は自前で行う）
     g.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(1.95, 0.72, 0.88).setCollisionGroups(groups(G.ENEMY, G.ENEMY | G.PROP | G.DEBRIS)), body);
-    cars.push({ body, x, z: lz, dir, speed: 19 + Math.random() * 6, color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)], hit: new Set() });
+    cars.push({ body, x, z: lz, dir, speed: 19 + rnd() * 6, color: CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)], hit: new Set() });
   }
 
   function updateCars(dt: number): void {
@@ -341,7 +342,7 @@ export function akiba(g: Game, w: WorldMap): Stage {
         const b = o.kind === 'prop' ? (o.ref as { body: RAPIER.RigidBody; alive: boolean }).body : (o.ref as Chunk).body;
         if (!b || b.isFixed()) return;
         const m = Math.min(400, b.mass());
-        b.applyImpulse({ x: c.dir * m * 14, y: m * 5, z: (Math.random() - 0.5) * m * 4 }, true);
+        b.applyImpulse({ x: c.dir * m * 14, y: m * 5, z: (rnd() - 0.5) * m * 4 }, true);
         if (o.kind === 'prop') w.heat(o.ref as Prop, 3);
       });
       // ノリコをはねる
@@ -373,8 +374,8 @@ export function akiba(g: Game, w: WorldMap): Stage {
       RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x, p.y, p.z).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }).setLinearDamping(0.05).setAngularDamping(0.3),
     );
     g.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(s.w / 2, s.h / 2, 0.08).setMass(30).setCollisionGroups(groups(G.DEBRIS, G_ALL & ~G.PLAYER)), body);
-    body.setLinvel({ x: (Math.random() - 0.5) * 2, y: 0, z: (Math.random() - 0.5) * 2 }, true);
-    body.setAngvel({ x: (Math.random() - 0.5) * 3, y: 0, z: (Math.random() - 0.5) * 3 }, true);
+    body.setLinvel({ x: (rnd() - 0.5) * 2, y: 0, z: (rnd() - 0.5) * 2 }, true);
+    body.setAngvel({ x: (rnd() - 0.5) * 3, y: 0, z: (rnd() - 0.5) * 3 }, true);
     s.body = body;
     g.audio.clank(0.8);
     log('akiba.sign.drop', {}, { time: Math.round(g.time) });

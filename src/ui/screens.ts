@@ -6,6 +6,7 @@ import type { LevelUpAnswer, ResultData } from '../game/game';
 import { BREAK_INFO, Choice, itemPow, PASSIVE_UNLIMITED } from '../game/rules';
 import { log } from '../log';
 import { button, clear, h } from './dom';
+import { nameField } from './ranking';
 import { cardSynergy, dmgBadge, itemCardSynergy, ownedPanel, OwnedSkills, scopeBadge, scopeBadgeOf, scopeLegend, showSkillBook, statsPanel } from './skillInfo';
 
 const BASE = import.meta.env.BASE_URL;
@@ -25,7 +26,7 @@ function layer(root: HTMLElement, cls: string): HTMLDivElement {
 }
 
 // ====================================================================== タイトル
-export type TitleAction = 'start' | 'dojo' | 'shop' | 'book' | 'story' | 'settings';
+export type TitleAction = 'start' | 'dojo' | 'shop' | 'book' | 'ranking' | 'story' | 'settings';
 
 export function showTitle(d: UiDeps, onPick: (a: TitleAction) => void): () => void {
   const el = layer(d.root, 'title');
@@ -35,6 +36,7 @@ export function showTitle(d: UiDeps, onPick: (a: TitleAction) => void): () => vo
     ['dojo', 'モーション道場'],
     ['shop', '購買部'],
     ['book', 'スキル図鑑'],
+    ['ranking', '🏆 ランキング'],
     ['story', 'あらすじ'],
     ['settings', 'せってい'],
   ];
@@ -159,11 +161,12 @@ function bar(label: string, v: number, max: number): HTMLElement {
   return h('div', { class: 'stat-bar' }, h('span', { class: 'stat-label' }, label), h('span', { class: 'stat-track' }, h('span', { class: 'stat-fill', style: `width:${Math.min(100, (v / max) * 100).toFixed(0)}%` })));
 }
 
-export function showWeaponSelect(d: UiDeps, rule: RuleDef, onPick: (w: WeaponDef) => void, onBack: () => void): () => void {
+export function showWeaponSelect(d: UiDeps, rule: RuleDef, onPick: (w: WeaponDef) => void, onBack: () => void, speed = false): () => void {
   const el = layer(d.root, 'panel-screen weapons');
   const grid = h('div', { class: 'weapon-grid' });
   for (const w of WEAPONS) {
-    const open = isUnlocked(w, d.save);
+    // スピードアタックは全員同じ条件にするため、まだ解放していない武器も選べる
+    const open = speed || isUnlocked(w, d.save);
     const card = h('div', { class: `weapon-card${open ? '' : ' locked'}${d.save.weaponId === w.id && open ? ' sel' : ''}` },
       h('div', { class: 'weapon-emoji' }, open ? w.emoji : '🔒'),
       h('div', { class: 'weapon-name' }, open ? w.name : '？？？'),
@@ -183,7 +186,9 @@ export function showWeaponSelect(d: UiDeps, rule: RuleDef, onPick: (w: WeaponDef
   }
   el.append(
     h('div', { class: 'panel-title' }, '武器をえらぶ'),
-    h('div', { class: 'rule-box' }, h('b', null, `本日の校則: ${rule.name}`), h('span', null, rule.desc)),
+    speed
+      ? h('div', { class: 'rule-box' }, h('b', null, '⏱️ スピードアタック'), h('span', null, '全員同じ条件: 校則なし・難易度ふつう・購買部の強化はすべて最大（替えの制服も 1 着）。武器はすべて選べる。'))
+      : h('div', { class: 'rule-box' }, h('b', null, `本日の校則: ${rule.name}`), h('span', null, rule.desc)),
     grid,
     h('div', { class: 'panel-foot' }, button('◀ もどる', 'weapon.back', onBack, 'btn ghost')),
   );
@@ -191,13 +196,15 @@ export function showWeaponSelect(d: UiDeps, rule: RuleDef, onPick: (w: WeaponDef
 }
 
 // ====================================================================== ステージえらび
-export function showStageSelect(d: UiDeps, onPick: (s: StageDef) => void, onBack: () => void): () => void {
+export function showStageSelect(d: UiDeps, onPick: (s: StageDef) => void, onBack: () => void, onRanking?: () => void): () => void {
   const el = layer(d.root, 'panel-screen stages');
   const title = h('div', { class: 'panel-title' });
   const sub = h('div', { class: 'panel-sub' });
   // 遊び方（3 面通し / エンドレス）
   const modeRow = h('div', { class: 'diff-row mode-row' });
-  const modeOf = (): GameMode => (d.save.modeId === 'endless' ? 'endless' : 'story');
+  const modeOf = (): GameMode => (d.save.modeId === 'endless' ? 'endless' : d.save.modeId === 'speed' ? 'speed' : 'story');
+  // スピードアタック: 名前とランキング
+  const speedBox = h('div', { class: 'speed-box' }, nameField(), ...(onRanking ? [button('🏆 ランキングを見る', 'stage.ranking', onRanking, 'btn')] : []));
   const modeButtons = MODES.map((m) => {
     const best = m.id === 'endless' && d.save.stats.endlessBest > 0 ? `自己ベスト ${fmtTime(d.save.stats.endlessBest)}（Lv ${d.save.stats.endlessLv}）` : '';
     const b = h('div', { class: `diff-card mode-card mode-${m.id}`, 'data-click': '1' },
@@ -218,12 +225,15 @@ export function showStageSelect(d: UiDeps, onPick: (s: StageDef) => void, onBack
   const refreshMode = () => {
     const cur = modeOf();
     for (const x of modeButtons) x.b.classList.toggle('sel', x.m.id === cur);
-    title.textContent = cur === 'story' ? '最初の現場はどこ？' : 'どこで耐える？';
+    title.textContent = cur === 'story' ? '最初の現場はどこ？' : cur === 'speed' ? '⏱️ 最初の現場はどこ？' : 'どこで耐える？';
     sub.textContent = cur === 'story'
       ? `育てたまま ${STORY_STAGES} つのステージを回る。1 面をクリアすると、次の現場を選べる。ステージごとに、物理で遊べる仕掛けがある。`
-      : 'ラスボスを倒したあとも、強くなったラスボスが次々に来る。倒れるまでの時間が記録になる。';
+      : cur === 'speed'
+        ? `敵を倒すほど時間が進み、ボスが早く来る（倒せないと進まない）。${STORY_STAGES} 面クリアまでのゲーム内の時間を競う。クリアすると、記録とリプレイがランキングに送られる。`
+        : 'ラスボスを倒したあとも、強くなったラスボスが次々に来る。倒れるまでの時間が記録になる。';
+    speedBox.style.display = cur === 'speed' ? 'flex' : 'none';
+    diffRow.style.display = cur === 'speed' ? 'none' : 'flex';
   };
-  refreshMode();
   // 難易度（選べないものは鍵つきで、条件を出す）
   const diffRow = h('div', { class: 'diff-row' });
   const diffButtons = DIFFICULTIES.map((df) => {
@@ -266,10 +276,12 @@ export function showStageSelect(d: UiDeps, onPick: (s: StageDef) => void, onBack
     card.addEventListener('mouseenter', () => d.audio.ui('move'));
     grid.appendChild(card);
   }
+  refreshMode();
   el.append(
     title,
     sub,
     modeRow,
+    speedBox,
     diffRow,
     grid,
     h('div', { class: 'panel-foot' }, button('◀ もどる', 'stage.back', onBack, 'btn ghost')),
@@ -573,7 +585,7 @@ export function showShop(d: UiDeps, onBack: () => void): () => void {
 }
 
 // ====================================================================== 結果
-export function showResult(d: UiDeps, r: ResultData, onRetry: () => void, onTitle: () => void): () => void {
+export function showResult(d: UiDeps, r: ResultData, onRetry: () => void, onTitle: () => void, extra?: HTMLElement): () => void {
   const endless = r.mode === 'endless';
   const full = r.clear && r.mode === 'story' && r.stagesCleared >= STORY_STAGES;
   const good = r.clear || (endless && r.endlessLv > 0);
@@ -604,6 +616,7 @@ export function showResult(d: UiDeps, r: ResultData, onRetry: () => void, onTitl
     ),
     h('div', { class: 'res-skills' }, ...r.skills.map((s) => h('span', { class: 'res-skill', title: s.name }, s.emoji, h('i', null, s.level)))),
     ...(r.newWeapons.length ? [h('div', { class: 'res-unlock' }, ...r.newWeapons.map((w) => h('div', null, `🔓 あたらしい武器: ${w.emoji} ${w.name}`)))] : []),
+    ...(extra ? [extra] : []),
     h('div', { class: 'lv-foot' }, button('もう一度登校する', 'result.retry', onRetry, 'btn primary'), button('タイトルへ', 'result.title', onTitle, 'btn ghost')),
   );
   return () => el.remove();

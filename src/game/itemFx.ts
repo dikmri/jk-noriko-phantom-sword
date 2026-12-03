@@ -7,6 +7,7 @@ import type { Game } from './game';
 import type { StackInfo } from './hud';
 import { choiceCount, fortifyCut, nisshiCut, sunglassMul, trophyMul } from './rules';
 import { PROPS } from './world';
+import { rnd } from '../core/rand';
 
 const PHYS: SkillDmg = { kind: 'phys' };
 const MAGIC: SkillDmg = { kind: 'magic' };
@@ -123,7 +124,7 @@ export class ItemFx {
     const g = this.g;
     if (!g.items.length) return;
     const gy = g.ip('gyunyu');
-    if (gy > 0 && e.alive && e.hp > 0 && Math.random() < 0.2) g.enemies.poisonIt(e, 3, (5 + g.ap * 0.1) * gy);
+    if (gy > 0 && e.alive && e.hp > 0 && rnd() < 0.2) g.enemies.poisonIt(e, 3, (5 + g.ap * 0.1) * gy);
     const en = g.ip('energy');
     if (en > 0 && src === 'skill') g.addHeal(dmg * 0.03 * Math.min(3, en));
   }
@@ -132,7 +133,7 @@ export class ItemFx {
   onCrit(e: Enemy): void {
     if (this.g.ip('akaten') > 0) e.akaten = this.g.time + 4;
     const pw = this.g.ip('hirameki');
-    if (pw <= 0 || this.critCd > 0 || Math.random() > 0.25 * Math.min(3, pw)) return;
+    if (pw <= 0 || this.critCd > 0 || rnd() > 0.25 * Math.min(3, pw)) return;
     this.critCd = 2;
     const s = this.g.skills.castRandom('hirameki');
     if (s) {
@@ -318,7 +319,7 @@ export class ItemFx {
       this.midasT = 25 / Math.min(3, g.ip('midas'));
       const pos = { x: e.x, y: e.y, z: e.z };
       const xp = e.def.xp * g.rule.xp * (e.elite ? 4 : 1) * 2;
-      for (let i = 0; i < 3; i++) g.pickups.dropXp({ x: pos.x + (Math.random() - 0.5), y: pos.y, z: pos.z + (Math.random() - 0.5) }, xp / 3);
+      for (let i = 0; i < 3; i++) g.pickups.dropXp({ x: pos.x + (rnd() - 0.5), y: pos.y, z: pos.z + (rnd() - 0.5) }, xp / 3);
       g.pickups.dropItem('coin', pos, 3);
       g.fx.sparkle({ x: pos.x, y: pos.y + 0.6, z: pos.z }, 0xffd23a, 12, 0.9);
       g.fx.number({ x: pos.x, y: pos.y + 1.6, z: pos.z }, '✒️ ×3', 'info');

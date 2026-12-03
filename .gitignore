@@ -13,3 +13,8 @@ assets/
 # 手元の道具の設定
 .claude/
 *.log
+# ランキングのサーバー: 手元の秘密の値と、手元のデータベース
+server/.dev.vars
+server/.wrangler/
+server/node_modules/
+server/pages/dist/

@@ -11,6 +11,7 @@ import type { Game } from './game';
 import { GUARD, lerpSample, NorikoRig } from './rig';
 import { camFloorY, camFollowY, camLiftSearch, damageTaken, effectiveSpeed, weaponHit } from './rules';
 import type { Chunk, Prop } from './world';
+import { rnd } from '../core/rand';
 
 const HALF_H = 0.42;
 /** ステージの仕掛け（安全ヘルメットで減る）の名前 */
@@ -73,7 +74,7 @@ export function sweepWeapon(g: Game, prev: WeaponPose, cur: WeaponPose, dt: numb
     // 先端に近いほど速い（先で当てると強い）
     const along = clamp(((e.x - cur.hand.x) * cur.dir.x + (e.y - cur.hand.y) * cur.dir.y + (e.z - cur.hand.z) * cur.dir.z) / Math.max(0.1, len), 0, 1);
     const local = eff * (0.45 + 0.55 * along);
-    const res = weaponHit(w, st, local, Math.random(), ctx.dmgMul, g.weaponPower - w.damage);
+    const res = weaponHit(w, st, local, rnd(), ctx.dmgMul, g.weaponPower - w.damage);
     // 吹き飛ぶ向き: 武器の動いた向きを主に、プレイヤーから離れる向きを少し足す
     const od = Math.hypot(e.x - g.player.pos.x, e.z - g.player.pos.z) || 1;
     let kx = vdx * 0.78 + ((e.x - g.player.pos.x) / od) * 0.36;
@@ -423,7 +424,7 @@ export class Player {
       this.dashT -= dt;
       tvx = this.dashX * speed * TUNE.dashSpeedMul * st.dashSpeed;
       tvz = this.dashZ * speed * TUNE.dashSpeedMul * st.dashSpeed;
-      if (Math.random() < dt * 40) g.fx.sparkle({ x: this.pos.x, y: this.pos.y + 0.8, z: this.pos.z }, 0xffffff, 1, 0.3);
+      if (rnd() < dt * 40) g.fx.sparkle({ x: this.pos.x, y: this.pos.y + 0.8, z: this.pos.z }, 0xffffff, 1, 0.3);
       if (st.dashBump > 0) this.dashBump(st.dashBump);
     }
     const acc = Math.min(1, dt * (this.grounded ? 16 * grip : 6));
@@ -547,7 +548,7 @@ export class Player {
         if (this.blinkT <= 0) {
           this.rig.setFace('blink');
           this.faceT = 0.1;
-          this.blinkT = 2 + Math.random() * 3;
+          this.blinkT = 2 + rnd() * 3;
         }
       }
     }

@@ -9,6 +9,7 @@ import type { Game } from './game';
 import { farShotMul, shotThreat } from './rules';
 import type { SkillDmg } from './defs';
 import type { Chunk } from './world';
+import { rnd } from '../core/rand';
 
 export interface ProjInit {
   emoji: string;
@@ -326,7 +327,7 @@ export class Projectiles {
             break;
           }
           const sp = Math.hypot(p.vx, p.vz) || 1;
-          const crit = Math.random() < g.stats.crit;
+          const crit = rnd() < g.stats.crit;
           const k = p.knock * g.stats.knockback;
           // 双眼鏡: 遠くまで飛んだ弾ほど強い
           const far = sg > 0 ? farShotMul(p.age * p.speed, sg) : 1;
@@ -417,7 +418,7 @@ export class Projectiles {
       }
       p.obj.position.set(p.x, p.y, p.z);
       if (p.spin) p.obj.material.rotation += p.spin * dt;
-      if (p.element && Math.random() < dt * 30) g.fx.element({ x: p.x, y: p.y, z: p.z }, p.element, 0.5);
+      if (p.element && rnd() < dt * 30) g.fx.element({ x: p.x, y: p.y, z: p.z }, p.element, 0.5);
     }
   }
 

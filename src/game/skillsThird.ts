@@ -9,6 +9,7 @@ import type { Game } from './game';
 import { angleSwept, miyageDmg } from './rules';
 import type { SkillInst, Skills } from './skills';
 import { Prop, PROPS } from './world';
+import { rnd } from '../core/rand';
 
 type Handler = (s: SkillInst, dt: number) => void;
 
@@ -127,7 +128,7 @@ export class ThirdSkills {
     for (let ri = 0; ri < ropes; ri++) {
       const dir = ri === 0 ? 1 : -1;
       const w = (2.6 + 0.2 * L) * dir;
-      let a = Math.random() * Math.PI * 2;
+      let a = rnd() * Math.PI * 2;
       let t = 0;
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), new THREE.MeshLambertMaterial({ color: ri ? 0xff5a8a : 0xffd23a }));
       mesh.castShadow = true;
@@ -218,7 +219,7 @@ export class ThirdSkills {
         o.hp -= share;
         o.flash = 0.11;
         g.run.damage += share;
-        if (share >= 2 && Math.random() < 0.25) g.fx.number({ x: o.x, y: o.y + o.halfH + o.radius + 0.3, z: o.z }, String(Math.round(share)), 'true');
+        if (share >= 2 && rnd() < 0.25) g.fx.number({ x: o.x, y: o.y + o.halfH + o.radius + 0.3, z: o.z }, String(Math.round(share)), 'true');
         if (o.hp <= 0) g.enemies.kill(o, 'skill');
       }
     } finally {
@@ -375,7 +376,7 @@ export class ThirdSkills {
         const base = Math.atan2(c.x - p.x, c.z - p.z);
         const from = k.chest();
         for (let i = 0; i < per; i++) {
-          const a = E ? (i / per) * Math.PI * 2 + Math.random() * 0.4 : base + (Math.random() - 0.5) * 0.9;
+          const a = E ? (i / per) * Math.PI * 2 + rnd() * 0.4 : base + (rnd() - 0.5) * 0.9;
           g.projectiles.fire({ emoji: '🕊️', size: 0.55, pos: { ...from }, vel: { x: Math.sin(a) * 18, y: 0.5, z: Math.cos(a) * 18 }, r: 0.35, dmg: 6 + 2 * L, life: E ? 1.1 : 0.9, pierce: 1, knock: 2, aim: true });
         }
         return true;
@@ -514,7 +515,7 @@ export class ThirdSkills {
     s.cd = k.cdOf(6 - 0.3 * L);
     const n = Math.min(12, 3 + L + g.stats.amount);
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
+      const a = rnd() * Math.PI * 2;
       this.sparks.push({ x: p.x, z: p.z, dx: Math.sin(a), dz: Math.cos(a), t: 2.5 + 0.3 * L, turn: 0, sp: k.sprite('🎇', E ? 1 : 0.6), L, E, ctx: k.cur });
     }
     while (this.sparks.length > 40) this.sparks.shift()!.sp.removeFromParent();
@@ -529,9 +530,9 @@ export class ThirdSkills {
       s.t -= dt;
       s.turn -= dt;
       if (s.turn <= 0) {
-        s.turn = 0.25 + Math.random() * 0.3;
-        const e = Math.random() < 0.45 ? g.enemies.random({ x: s.x, y: 0, z: s.z }, 8) : null;
-        const n = e ? norm2(e.x - s.x, e.z - s.z) : norm2(Math.random() - 0.5, Math.random() - 0.5);
+        s.turn = 0.25 + rnd() * 0.3;
+        const e = rnd() < 0.45 ? g.enemies.random({ x: s.x, y: 0, z: s.z }, 8) : null;
+        const n = e ? norm2(e.x - s.x, e.z - s.z) : norm2(rnd() - 0.5, rnd() - 0.5);
         s.dx = n.x;
         s.dz = n.z;
       }
@@ -541,7 +542,7 @@ export class ThirdSkills {
       const gy = this.gy(s.x, s.z);
       s.sp.position.set(s.x, gy + 0.35, s.z);
       s.sp.material.rotation += dt * 20;
-      if (Math.random() < dt * 25) g.fx.spawn({ pos: { x: s.x, y: gy + 0.3, z: s.z }, vel: { x: (Math.random() - 0.5) * 3, y: 2 + Math.random() * 2, z: (Math.random() - 0.5) * 3 }, grav: -10, life: 0.35, size: 0.12, size2: 0.04, color: 0xffb03a, shape: 0, alpha: 1 });
+      if (rnd() < dt * 25) g.fx.spawn({ pos: { x: s.x, y: gy + 0.3, z: s.z }, vel: { x: (rnd() - 0.5) * 3, y: 2 + rnd() * 2, z: (rnd() - 0.5) * 3 }, grav: -10, life: 0.35, size: 0.12, size2: 0.04, color: 0xffb03a, shape: 0, alpha: 1 });
       const keep = k.cur;
       k.cur = s.ctx;
       for (const e of g.enemies.list) {
@@ -666,9 +667,9 @@ export class ThirdSkills {
           n++;
         }
         for (let j = 0; j < 22; j++) {
-          const a = Math.atan2(dir.x, dir.z) + (Math.random() - 0.5) * 1.0;
-          const sp = 8 + Math.random() * 8;
-          g.fx.spawn({ pos: { x, y: this.gy(x, z) + 1, z }, vel: { x: Math.sin(a) * sp, y: (Math.random() - 0.3) * 2, z: Math.cos(a) * sp }, life: R / 14, size: 0.4, size2: 1.1, color: 0xeaf6ff, shape: 0, alpha: 0.7 });
+          const a = Math.atan2(dir.x, dir.z) + (rnd() - 0.5) * 1.0;
+          const sp = 8 + rnd() * 8;
+          g.fx.spawn({ pos: { x, y: this.gy(x, z) + 1, z }, vel: { x: Math.sin(a) * sp, y: (rnd() - 0.3) * 2, z: Math.cos(a) * sp }, life: R / 14, size: 0.4, size2: 1.1, color: 0xeaf6ff, shape: 0, alpha: 0.7 });
         }
         closeAt = t + 0.35;
         g.audio.freeze();
@@ -695,7 +696,7 @@ export class ThirdSkills {
     s.cd = k.cdOf(12 - 0.5 * L);
     const gy = this.gy(c.x, c.z);
     const scale = 1.6;
-    const box = this.spawnU('u_washer', { x: c.x, y: gy, z: c.z }, Math.random() * Math.PI * 2, { scale });
+    const box = this.spawnU('u_washer', { x: c.x, y: gy, z: c.z }, rnd() * Math.PI * 2, { scale });
     if (box) this.pin(box);
     const cap = (E ? 6 : 4) + L;
     const pullR = k.area(5) * (E ? 1.4 : 1);
@@ -743,14 +744,14 @@ export class ThirdSkills {
             if (e.state !== 'held') continue;
             if (hit) k.hit(e, 6 + 2 * L, undefined, true);
           }
-          if (Math.random() < dt * 30) g.fx.spawn({ pos: { ...center }, vel: { x: (Math.random() - 0.5) * 6, y: 3 + Math.random() * 3, z: (Math.random() - 0.5) * 6 }, grav: -12, life: 0.6, size: 0.25, size2: 0.1, color: 0xbfe8ff, shape: 0, alpha: 0.8 });
+          if (rnd() < dt * 30) g.fx.spawn({ pos: { ...center }, vel: { x: (rnd() - 0.5) * 6, y: 3 + rnd() * 3, z: (rnd() - 0.5) * 6 }, grav: -12, life: 0.6, size: 0.25, size2: 0.1, color: 0xbfe8ff, shape: 0, alpha: 0.8 });
         } else {
           // 吐き出す
           if (box?.alive) g.world.driveJoint(box, 'drum', null);
           for (const e of held) {
             if (!e.alive || e.state !== 'held') continue;
             release(e);
-            const a = Math.random() * Math.PI * 2;
+            const a = rnd() * Math.PI * 2;
             const sp = (14 + L) * (E ? 1.1 : 1);
             e.body.setTranslation({ x: center.x + Math.cos(a) * 1.2, y: center.y + 0.6, z: center.z + Math.sin(a) * 1.2 }, true);
             g.enemies.push(e, { x: Math.cos(a) * sp, y: 6, z: Math.sin(a) * sp }, true);

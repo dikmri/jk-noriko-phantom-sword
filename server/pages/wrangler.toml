@@ -1,0 +1,14 @@
+# ランキングのサーバーを Cloudflare Pages（https://noriran.pages.dev）で動かす設定。
+# 中身は ../src/index.ts を 1 つのファイル（dist/_worker.js）にまとめたもの。
+name = "noriran"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://dikmri.github.io,http://localhost:5183,http://127.0.0.1:5183"
+ALLOW_DEV = "0"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jknoriko-ranking"
+database_id = "4dc83f66-663f-4e8f-b85e-e01dd4b6356a"

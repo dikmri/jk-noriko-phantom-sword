@@ -14,6 +14,7 @@ import type { Stage } from './index';
 import { HeightGrid, smoothstep } from './terrain';
 import { inRamp, inRampLip, mogulK, offPisteK, pisteCenter, rampTop, ridgeK, SKI, skiHeight } from './ski_shape';
 import { lodgeWall, netTex, snowTex } from './ski_tex';
+import { rnd } from '../../core/rand';
 
 const S = { sleep: true };
 /** 雪面の摩擦（敵の 0.35 と平均されるので、吹き飛んだ敵は坂を滑り落ちる） */
@@ -313,9 +314,9 @@ export function ski(g: Game, w: WorldMap): Stage {
   function startAvalanche(): void {
     const p = g.player.pos;
     const n = 3;
-    const base = Math.max(-34, Math.min(34, p.x + (Math.random() - 0.5) * 8));
+    const base = Math.max(-34, Math.min(34, p.x + (rnd() - 0.5) * 8));
     const xs: number[] = [];
-    for (let i = 0; i < n; i++) xs.push(Math.max(-40, Math.min(40, base + (i - 1) * (11 + Math.random() * 4))));
+    for (let i = 0; i < n; i++) xs.push(Math.max(-40, Math.min(40, base + (i - 1) * (11 + rnd() * 4))));
     for (const x of xs) {
       const vs: number[] = [];
       const ix: number[] = [];
@@ -357,9 +358,9 @@ export function ski(g: Game, w: WorldMap): Stage {
       const due = L.t >= WARN_T ? 1 + (L.t >= WARN_T + 0.8 ? 1 : 0) : 0;
       while (L.spawned < due) {
         L.spawned++;
-        const scale = 1.5 + Math.random() * 1.0;
-        const x = L.x + (Math.random() - 0.5) * 0.8;
-        const prop = w.spawnProp('snowball', { x, y: H(x, ROLL_Z) + 0.05, z: ROLL_Z }, Math.random() * 6, { scale, hot: 30, dmgMul: 1.3, life: 24 });
+        const scale = 1.5 + rnd() * 1.0;
+        const x = L.x + (rnd() - 0.5) * 0.8;
+        const prop = w.spawnProp('snowball', { x, y: H(x, ROLL_Z) + 0.05, z: ROLL_Z }, rnd() * 6, { scale, hot: 30, dmgMul: 1.3, life: 24 });
         if (prop) {
           prop.body.setLinvel({ x: 0, y: -1, z: -7 }, true);
           prop.body.setAngvel({ x: -7 / (0.8 * scale), y: 0, z: 0 }, true);
@@ -391,8 +392,8 @@ export function ski(g: Game, w: WorldMap): Stage {
       const sp = Math.hypot(v.x, v.y, v.z);
       const r = b.prop.half.y;
       if (sp > 2) w.heat(b.prop, 1);
-      if (sp > 3.5 && Math.random() < dt * 16) {
-        g.fx.spawn({ pos: { x: t.x + (Math.random() - 0.5) * r, y: t.y - r * 0.7, z: t.z + (Math.random() - 0.5) * r }, vel: { x: (Math.random() - 0.5) * 3, y: 1.5 + Math.random() * 2, z: (Math.random() - 0.5) * 3 }, grav: -8, life: 0.6, size: 0.3 + r * 0.25, size2: 0.6 + r * 0.3, color: 0xffffff, color2: 0xdde8f4, shape: SH.PUFF, alpha: 0.85 });
+      if (sp > 3.5 && rnd() < dt * 16) {
+        g.fx.spawn({ pos: { x: t.x + (rnd() - 0.5) * r, y: t.y - r * 0.7, z: t.z + (rnd() - 0.5) * r }, vel: { x: (rnd() - 0.5) * 3, y: 1.5 + rnd() * 2, z: (rnd() - 0.5) * 3 }, grav: -8, life: 0.6, size: 0.3 + r * 0.25, size2: 0.6 + r * 0.3, color: 0xffffff, color2: 0xdde8f4, shape: SH.PUFF, alpha: 0.85 });
       }
       // ノリコをひく
       if (b.cd <= 0 && sp > 3.5 && Math.hypot(p.pos.x - t.x, p.pos.y + 0.9 - t.y, p.pos.z - t.z) < r + 0.7) {
@@ -428,7 +429,7 @@ export function ski(g: Game, w: WorldMap): Stage {
       g.fx.shards({ x: t.x, y: t.y + 0.4, z: t.z }, 0xf4f8ff, 9, 5, 0.3);
       g.audio.crumble(0.4);
       const prop = w.spawnProp('snowball', { x: t.x, y: H(t.x, t.z) + 0.2, z: t.z }, 0, { scale: 0.75, hot: 15, dmgMul: 1.6, life: 18 });
-      if (prop) prop.body.setLinvel({ x: (Math.random() - 0.5) * 2, y: 2, z: -5 }, true);
+      if (prop) prop.body.setLinvel({ x: (rnd() - 0.5) * 2, y: 2, z: -5 }, true);
       addBall(prop, 10, '雪玉');
       log('ski.snowman', {}, { broken: snowmenBroken, left: snowmen.length, time: Math.round(g.time) });
     }
@@ -538,7 +539,7 @@ export function ski(g: Game, w: WorldMap): Stage {
     const p = g.player.pos;
     while (snowAcc >= 1) {
       snowAcc -= 1;
-      g.fx.spawn({ pos: { x: p.x + (Math.random() - 0.5) * 40, y: p.y + 10 + Math.random() * 6, z: p.z + (Math.random() - 0.5) * 40 }, vel: { x: 0.5, y: -1.7, z: 0.2 }, life: 6.5, size: 0.11, size2: 0.09, color: 0xffffff, shape: SH.SOFT, alpha: 0.9 });
+      g.fx.spawn({ pos: { x: p.x + (rnd() - 0.5) * 40, y: p.y + 10 + rnd() * 6, z: p.z + (rnd() - 0.5) * 40 }, vel: { x: 0.5, y: -1.7, z: 0.2 }, life: 6.5, size: 0.11, size2: 0.09, color: 0xffffff, shape: SH.SOFT, alpha: 0.9 });
     }
   }
 
@@ -677,7 +678,7 @@ export function ski(g: Game, w: WorldMap): Stage {
     update(dt) {
       avalancheT -= dt;
       if (avalancheT <= 0) {
-        avalancheT = AVALANCHE_GAP[0] + Math.random() * (AVALANCHE_GAP[1] - AVALANCHE_GAP[0]);
+        avalancheT = AVALANCHE_GAP[0] + rnd() * (AVALANCHE_GAP[1] - AVALANCHE_GAP[0]);
         startAvalanche();
       }
       if (lanes.length) updateLanes(dt);

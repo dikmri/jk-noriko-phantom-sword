@@ -9,6 +9,7 @@ import type { Game } from '../game';
 import { ARENA, Prop, WorldMap } from '../world';
 import { DAY_SKY, Stage } from './index';
 import { concreteWall, dirt, tarp } from './textures';
+import { rnd } from '../../core/rand';
 
 /** 鉄球を吊る点と、ロープの長さ */
 const PIVOT = { x: 0, y: 19, z: 6 };
@@ -148,13 +149,13 @@ export function site(g: Game, w: WorldMap): Stage {
       // ---- 鉄骨の落下: 赤い四角で予告し、1.6 秒後に落とす
       dropT -= dt;
       if (dropT <= 0) {
-        dropT = 22 + Math.random() * 8;
+        dropT = 22 + rnd() * 8;
         const p = g.player.pos;
-        const a = Math.random() * Math.PI * 2;
-        const r = Math.random() * 6;
+        const a = rnd() * Math.PI * 2;
+        const r = rnd() * 6;
         const x = p.x + Math.cos(a) * r;
         const z = p.z + Math.sin(a) * r;
-        const yaw = Math.random() * Math.PI;
+        const yaw = rnd() * Math.PI;
         const mark = w.floor(new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.4, depthWrite: false }), 6.6, 1.2, x, z, 0.04, 3);
         mark.rotation.z = yaw;
         drops.push({ x, z, yaw, t: 0, mark, beam: null, landed: false });

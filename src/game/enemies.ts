@@ -10,6 +10,7 @@ import { mitigate } from './rules';
 import { SH, ZONE } from './fx';
 import type { Game } from './game';
 import { ARENA } from './world';
+import { rnd } from '../core/rand';
 
 export type DamageSource = 'weapon' | 'skill' | 'chain' | 'slam' | 'explosion' | 'prop' | 'burn' | 'poison' | 'bleed' | 'fall' | 'drown' | 'traffic';
 
@@ -199,9 +200,10 @@ export class EnemyManager {
 
   spawn(id: string, x: number, z: number, y?: number, elite: EliteKind | null = null): Enemy | null {
     const g = this.g;
-    if (this.list.length >= CAP - 4) return null;
     const def = ENEMIES[id];
     if (!def) return null;
+    // ふつうの敵は 4 体分を空けておき、ボスはその空きにも出せる（敵が多すぎてボスが出ない、を防ぐ）
+    if (this.list.length >= (def.boss ? CAP : CAP - 4)) return null;
     if (def.boss) elite = null;
     const em = elite ? ELITES[elite] : null;
     const diff = g.diff;
@@ -210,7 +212,7 @@ export class EnemyManager {
     const radius = sz.r * scale;
     const halfH = sz.hh * scale;
     const foe = g.foe;
-    const hp = def.hp * enemyHpScale(def.boss ? Math.min(g.time, BOSS_HP_TIME) : g.time) * (def.boss ? diff.bossHp * foe.bossHp : g.rule.enemyHp * diff.hp * foe.hp) * (em?.hp ?? 1);
+    const hp = def.hp * enemyHpScale(def.boss ? Math.min(g.clock, BOSS_HP_TIME) : g.clock) * (def.boss ? diff.bossHp * foe.bossHp : g.rule.enemyHp * diff.hp * foe.hp) * (em?.hp ?? 1);
     const mass = def.mass * (def.boss ? 1 : g.rule.enemyScale * g.rule.enemyScale) * (em?.mass ?? 1);
     const flyer = def.behavior === 'heli' || def.behavior === 'carrier';
     const gy = g.world.groundY(x, z);
@@ -225,10 +227,10 @@ export class EnemyManager {
     );
     if (flyer) body.setGravityScale(0, true);
     const e: Enemy = {
-      def, body, col: c, hp, maxHp: hp, scale, radius, halfH, mass, state: 'walk', t: 0, frozen: 0, yaw: 0, phase: Math.random() * 6, flash: 0,
-      atkCd: 0.6, ai: 1.5 + Math.random() * 2, aiState: 0, dirX: 0, dirZ: 1, seed: Math.random() * 100, stuck: 0, sidestep: 0, prevSpeed: 0,
+      def, body, col: c, hp, maxHp: hp, scale, radius, halfH, mass, state: 'walk', t: 0, frozen: 0, yaw: 0, phase: rnd() * 6, flash: 0,
+      atkCd: 0.6, ai: 1.5 + rnd() * 2, aiState: 0, dirX: 0, dirZ: 1, seed: rnd() * 100, stuck: 0, sidestep: 0, prevSpeed: 0,
       x, y: y ?? gy + halfH + radius, z, lastSwing: -1, lastSwingT: -10, cd: null, burn: 0, burnDps: 0, poison: 0, poisonDps: 0, wet: 0, fuse: -1, stopShake: 0, chained: false, stagger: 0, telegraph: 0, alive: true,
-      dmg: def.damage * enemyDmgScale(g.time) * diff.dmg * foe.dmg * (em?.dmg ?? 1), speed: def.speed * diff.speed * (em?.speed ?? 1), elite, w: {},
+      dmg: def.damage * enemyDmgScale(g.clock) * diff.dmg * foe.dmg * (em?.dmg ?? 1), speed: def.speed * diff.speed * (em?.speed ?? 1), elite, w: {},
       armor: def.armor + (em?.armor ?? 0), mr: def.mr + (em?.mr ?? 0), shredA: 0, shredAT: 0, shredM: 0, shredMT: 0, bleed: 0, bleedDps: 0, markT: 0, markAcc: 0, markPct: 0, slow: 0, slowT: 0,
     };
     g.physics.register(c, { kind: 'enemy', ref: e });
@@ -242,8 +244,8 @@ export class EnemyManager {
     const g = this.g;
     const p = g.player.pos;
     for (let i = 0; i < 6; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = minR + Math.random() * (maxR - minR);
+      const a = rnd() * Math.PI * 2;
+      const r = minR + rnd() * (maxR - minR);
       const x = Math.max(-ARENA + 2, Math.min(ARENA - 2, p.x + Math.cos(a) * r));
       const z = Math.max(-ARENA + 2, Math.min(ARENA - 2, p.z + Math.sin(a) * r));
       if (Math.hypot(x - p.x, z - p.z) < minR * 0.7) continue;
@@ -409,7 +411,7 @@ export class EnemyManager {
         else if (this.g.hasItem('sori') && e.frozen <= 0) e.col.setFriction(0.08);
       }
       if (e.state !== 'dead') e.t = Math.max(e.t, Math.min(1.3, 0.3 + mag * 0.055));
-      e.body.setAngvel({ x: dz * 0.7 + (Math.random() - 0.5) * 4, y: (Math.random() - 0.5) * 6, z: -dx * 0.7 + (Math.random() - 0.5) * 4 }, true);
+      e.body.setAngvel({ x: dz * 0.7 + (rnd() - 0.5) * 4, y: (rnd() - 0.5) * 6, z: -dx * 0.7 + (rnd() - 0.5) * 4 }, true);
       e.prevSpeed = Math.hypot(v.x + dx, v.y + dy, v.z + dz);
     } else {
       e.stagger = Math.max(e.stagger, e.def.boss ? 0.12 : 0.22);
@@ -446,8 +448,8 @@ export class EnemyManager {
     e.col.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
     if (wasWalking) {
       const v = e.body.linvel();
-      e.body.setLinvel({ x: v.x + (Math.random() - 0.5) * 3, y: 4 + Math.random() * 2, z: v.z + (Math.random() - 0.5) * 3 }, true);
-      e.body.setAngvel({ x: (Math.random() - 0.5) * 12, y: (Math.random() - 0.5) * 8, z: (Math.random() - 0.5) * 12 }, true);
+      e.body.setLinvel({ x: v.x + (rnd() - 0.5) * 3, y: 4 + rnd() * 2, z: v.z + (rnd() - 0.5) * 3 }, true);
+      e.body.setAngvel({ x: (rnd() - 0.5) * 12, y: (rnd() - 0.5) * 8, z: (rnd() - 0.5) * 12 }, true);
     }
     if (e.def.behavior === 'bomber' || e.elite === 'bomb') e.fuse = 0.4;
     // 塩むすび: 棒の攻撃で倒すと回復
@@ -579,7 +581,7 @@ export class EnemyManager {
     for (const e of this.list) {
       if (e.state !== 'dead' && Math.hypot(e.x - p.x, e.z - p.z) < maxDist) c.push(e);
     }
-    return c.length ? c[Math.floor(Math.random() * c.length)] : null;
+    return c.length ? c[Math.floor(rnd() * c.length)] : null;
   }
 
   /** 敵がいちばん密集しているあたりの位置（範囲攻撃の狙い先）。 */
@@ -590,7 +592,7 @@ export class EnemyManager {
     for (const e of this.list) if (e.state !== 'dead' && Math.hypot(e.x - p.x, e.z - p.z) < maxDist) sample.push(e);
     if (!sample.length) return null;
     for (let i = 0; i < Math.min(10, sample.length); i++) {
-      const e = sample[Math.floor(Math.random() * sample.length)];
+      const e = sample[Math.floor(rnd() * sample.length)];
       let n = 0;
       for (const o of sample) if (Math.hypot(o.x - e.x, o.z - e.z) < 4) n++;
       if (n > bestN) {
@@ -636,7 +638,7 @@ export class EnemyManager {
         // ヘリは落ちて、地面で爆発する
         if ((e.def.behavior === 'heli' || e.def.behavior === 'carrier') && !e.w.crashed) {
           e.t = Math.max(e.t, 0.5);
-          if (Math.random() < dt * 20) g.fx.dust({ x: e.x, y: e.y, z: e.z }, 1.2, 0x444444, 1);
+          if (rnd() < dt * 20) g.fx.dust({ x: e.x, y: e.y, z: e.z }, 1.2, 0x444444, 1);
           if (e.y - g.world.groundY(e.x, e.z) < e.halfH + e.radius + 0.6) {
             e.w.crashed = 1;
             e.t = 0.6;
@@ -667,7 +669,7 @@ export class EnemyManager {
         e.bleed -= dt;
         const d = this.dot(e, e.bleedDps, dt, 'phys');
         e.hp -= d;
-        if (Math.random() < dt * 5) g.fx.spawn({ pos: { x: e.x + (Math.random() - 0.5) * 0.4, y: e.y + 0.3, z: e.z + (Math.random() - 0.5) * 0.4 }, vel: { x: 0, y: -2.5, z: 0 }, life: 0.5, size: 0.16, size2: 0.08, color: 0xd81a2a, shape: SH.SOFT, alpha: 0.95 });
+        if (rnd() < dt * 5) g.fx.spawn({ pos: { x: e.x + (rnd() - 0.5) * 0.4, y: e.y + 0.3, z: e.z + (rnd() - 0.5) * 0.4 }, vel: { x: 0, y: -2.5, z: 0 }, life: 0.5, size: 0.16, size2: 0.08, color: 0xd81a2a, shape: SH.SOFT, alpha: 0.95 });
         if (e.hp <= 0) {
           this.kill(e, 'bleed');
           continue;
@@ -676,7 +678,7 @@ export class EnemyManager {
       if (e.burn > 0) {
         e.burn -= dt;
         e.hp -= this.dot(e, e.burnDps, dt, 'magic');
-        if (Math.random() < dt * 6) g.fx.element({ x: e.x, y: e.y + 0.3, z: e.z }, 'fire', 0.7);
+        if (rnd() < dt * 6) g.fx.element({ x: e.x, y: e.y + 0.3, z: e.z }, 'fire', 0.7);
         if (e.hp <= 0) {
           this.kill(e, 'burn');
           continue;
@@ -685,7 +687,7 @@ export class EnemyManager {
       if (e.poison > 0) {
         e.poison -= dt;
         e.hp -= this.dot(e, e.poisonDps, dt, 'magic');
-        if (Math.random() < dt * 5) g.fx.spawn({ pos: { x: e.x + (Math.random() - 0.5) * 0.5, y: e.y + 0.4, z: e.z + (Math.random() - 0.5) * 0.5 }, vel: { x: 0, y: 1.2, z: 0 }, life: 0.6, size: 0.35, size2: 0.7, color: 0x8fe05a, color2: 0x4a8a2a, shape: SH.PUFF, alpha: 0.8 });
+        if (rnd() < dt * 5) g.fx.spawn({ pos: { x: e.x + (rnd() - 0.5) * 0.5, y: e.y + 0.4, z: e.z + (rnd() - 0.5) * 0.5 }, vel: { x: 0, y: 1.2, z: 0 }, life: 0.6, size: 0.35, size2: 0.7, color: 0x8fe05a, color2: 0x4a8a2a, shape: SH.PUFF, alpha: 0.8 });
         if (e.hp <= 0) {
           this.kill(e, 'poison');
           continue;
@@ -693,7 +695,7 @@ export class EnemyManager {
       }
       if (e.wet > 0) {
         e.wet -= dt;
-        if (Math.random() < dt * 4) g.fx.spawn({ pos: { x: e.x + (Math.random() - 0.5) * 0.5, y: e.y + 0.2, z: e.z + (Math.random() - 0.5) * 0.5 }, vel: { x: 0, y: -2, z: 0 }, life: 0.35, size: 0.12, size2: 0.06, color: 0x9fd8ff, shape: SH.SOFT, alpha: 0.9 });
+        if (rnd() < dt * 4) g.fx.spawn({ pos: { x: e.x + (rnd() - 0.5) * 0.5, y: e.y + 0.2, z: e.z + (rnd() - 0.5) * 0.5 }, vel: { x: 0, y: -2, z: 0 }, life: 0.35, size: 0.12, size2: 0.06, color: 0x9fd8ff, shape: SH.SOFT, alpha: 0.9 });
       }
       if (e.state === 'knock') {
         e.t -= dt;
@@ -728,7 +730,7 @@ export class EnemyManager {
       const dist = Math.hypot(dx, dz) || 0.001;
       if (dist > 64 && !e.def.boss && e.w.anchorX === undefined) {
         // 置いていかれた敵は、プレイヤーのまわりへ出し直す
-        const a = Math.random() * Math.PI * 2;
+        const a = rnd() * Math.PI * 2;
         const nx = Math.max(-ARENA + 2, Math.min(ARENA - 2, px + Math.cos(a) * 30));
         const nz = Math.max(-ARENA + 2, Math.min(ARENA - 2, pz + Math.sin(a) * 30));
         if (g.world.spawnOk(nx, nz)) b.setTranslation({ x: nx, y: g.world.groundY(nx, nz) + e.halfH + e.radius + 0.1, z: nz }, true);
@@ -790,7 +792,7 @@ export class EnemyManager {
             speed *= 3.2;
             e.aiState = 2;
             if (w.dash <= -1.0) {
-              w.dash = (5.5 + Math.random() * 2) * this.rage(e);
+              w.dash = (5.5 + rnd() * 2) * this.rage(e);
               e.aiState = 0;
               w.aimed = 0;
             }
@@ -811,7 +813,7 @@ export class EnemyManager {
           if (!e.def.boss && e.aiState !== SHOT_BOOKED && e.ai < 0.45) {
             if (this.nextShotT - g.time > 4) {
               // 順番待ちが長いときは予約せず、少し後でやり直す（予約した敵が倒されても、長い空白ができない）
-              e.ai = 0.5 + Math.random();
+              e.ai = 0.5 + rnd();
             } else {
               const slot = Math.max(this.nextShotT, g.time + Math.max(0, e.ai));
               this.nextShotT = slot + TUNE.enemyShotGap;
@@ -822,7 +824,7 @@ export class EnemyManager {
           if (e.ai < 0.45) e.telegraph = 1;
           if (e.ai <= 0) {
             e.aiState = 0;
-            e.ai = (e.def.boss ? 1.5 : 2.3) + Math.random() * 1.4;
+            e.ai = (e.def.boss ? 1.5 : 2.3) + rnd() * 1.4;
             if (e.def.boss) {
               e.w.shots = (e.w.shots ?? 0) + 1;
               if (e.w.shots % 3 === 0) for (const a of [-0.32, 0.32]) g.projectiles.enemyShot(e, true, a);
@@ -855,7 +857,7 @@ export class EnemyManager {
           tx = e.dirX; tz = e.dirZ;
           speed *= 3.4;
           e.prevSpeed = speed;
-          if (Math.random() < dt * 20) g.fx.dust({ x: e.x, y: 0.1, z: e.z }, 0.8, 0xcbb89a, 1);
+          if (rnd() < dt * 20) g.fx.dust({ x: e.x, y: 0.1, z: e.z }, 0.8, 0xcbb89a, 1);
           if (e.ai <= 0) {
             e.aiState = 3;
             e.ai = 0.9;
@@ -865,7 +867,7 @@ export class EnemyManager {
           speed *= 0.25;
           if (e.ai <= 0) {
             e.aiState = 0;
-            e.ai = 2.2 + Math.random() * 2;
+            e.ai = 2.2 + rnd() * 2;
           }
         }
       } else if (MORE_BEHAVIORS.has(beh)) {
@@ -960,7 +962,7 @@ export class EnemyManager {
         if (e.stuck > 0.7) {
           e.stuck = 0;
           e.sidestep = 1.1;
-          if (beh !== 'charger') e.dirX = Math.random() < 0.5 ? 1 : -1;
+          if (beh !== 'charger') e.dirX = rnd() < 0.5 ? 1 : -1;
         }
       } else e.stuck = 0;
 
@@ -1019,8 +1021,8 @@ export class EnemyManager {
         w.hit = true;
         pl.hurt(w.dmg, { x: w.x, y: 0, z: w.z }, w.by);
       }
-      if (Math.random() < dt * 25) {
-        const a = Math.random() * Math.PI * 2;
+      if (rnd() < dt * 25) {
+        const a = rnd() * Math.PI * 2;
         const dx = w.x + Math.cos(a) * w.r;
         const dz = w.z + Math.sin(a) * w.r;
         g.fx.dust({ x: dx, y: g.world.groundY(dx, dz) + 0.15, z: dz }, 0.7, 0xd8c8a8, 1);
@@ -1142,7 +1144,7 @@ export class EnemyManager {
     e.ai -= dt;
     if (e.ai <= 0) {
       e.aiState = 0;
-      e.ai = (3.4 + Math.random() * 1.5) * this.rage(e);
+      e.ai = (3.4 + rnd() * 1.5) * this.rage(e);
     }
     return { tx, tz, speed: 0.25 };
   }
@@ -1160,8 +1162,8 @@ export class EnemyManager {
       const muzzle = { x: e.x + Math.sin(e.yaw) * 3, y: 2.4, z: e.z + Math.cos(e.yaw) * 3 };
       const p = g.player.pos;
       for (let k = 0; k < n; k++) {
-        const a = Math.random() * Math.PI * 2;
-        const off = n > 1 ? 1.5 + Math.random() * 3.5 : Math.random() * 1.2;
+        const a = rnd() * Math.PI * 2;
+        const off = n > 1 ? 1.5 + rnd() * 3.5 : rnd() * 1.2;
         this.shell(muzzle, { x: p.x + Math.cos(a) * off, z: p.z + Math.sin(a) * off }, 1.35, 6, 3.4, e.dmg * 2.4, e.def.name);
       }
       g.fx.dust(muzzle, 1.2, 0x888888, 4);
@@ -1202,7 +1204,7 @@ export class EnemyManager {
       e.aiState = 1;
       e.ai = 5.5;
       w.dropped = 0;
-      const a = Math.random() * Math.PI * 2;
+      const a = rnd() * Math.PI * 2;
       w.hx = p.x + Math.cos(a) * 5;
       w.hz = p.z + Math.sin(a) * 5;
       g.hud.toast(e.def.behavior === 'carrier' ? '母艦が降りてきた！ 今なら殴れる！' : 'ヘリが降りてきた！ 今なら殴れる！', 'info');
@@ -1263,7 +1265,7 @@ export class EnemyManager {
     }
     if (e.aiState === 11) {
       e.ai -= dt;
-      if (Math.random() < dt * 20) g.fx.dust({ x: e.x, y: 0.1, z: e.z }, 1.2, 0xcbb89a, 1);
+      if (rnd() < dt * 20) g.fx.dust({ x: e.x, y: 0.1, z: e.z }, 1.2, 0xcbb89a, 1);
       if (e.ai <= 0) {
         e.aiState = 0;
         w.mt = 1.8 * this.rage(e);
@@ -1335,8 +1337,8 @@ export class EnemyManager {
         quat.multiply(quat2);
         pos.set(e.x, e.y - foot + bob, e.z);
         if (e.telegraph > 0) {
-          pos.x += (Math.random() - 0.5) * 0.06;
-          pos.z += (Math.random() - 0.5) * 0.06;
+          pos.x += (rnd() - 0.5) * 0.06;
+          pos.z += (rnd() - 0.5) * 0.06;
         }
       } else {
         const r = e.body.rotation();
@@ -1346,9 +1348,9 @@ export class EnemyManager {
         if (e.state === 'dead' && e.t < 0.25) s *= Math.max(0.02, e.t / 0.25);
       }
       if (e.stopShake > 0) {
-        pos.x += (Math.random() - 0.5) * 0.22;
-        pos.y += (Math.random() - 0.5) * 0.12;
-        pos.z += (Math.random() - 0.5) * 0.22;
+        pos.x += (rnd() - 0.5) * 0.22;
+        pos.y += (rnd() - 0.5) * 0.12;
+        pos.z += (rnd() - 0.5) * 0.22;
       }
       scl.set(s, s, s);
       m4.compose(pos, quat, scl);

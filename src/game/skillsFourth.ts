@@ -7,6 +7,7 @@ import { ZONE } from './fx';
 import type { Game } from './game';
 import type { SkillInst, Skills } from './skills';
 import { Prop, PROPS } from './world';
+import { rnd } from '../core/rand';
 
 type Handler = (s: SkillInst, dt: number) => void;
 
@@ -79,11 +80,11 @@ export class FourthSkills {
     }
     // 粉の煙（白い）
     for (let i = 0; i < 26; i++) {
-      const a = (Math.random() - 0.5) * 1.5 + Math.atan2(f.x, f.z);
-      const r = Math.random() * R;
+      const a = (rnd() - 0.5) * 1.5 + Math.atan2(f.x, f.z);
+      const r = rnd() * R;
       const x = p.x + Math.sin(a) * r;
       const z = p.z + Math.cos(a) * r;
-      g.fx.dust({ x, y: this.gy(x, z) + 0.6 + Math.random(), z }, 1.4, 0xf4f4f0, 1);
+      g.fx.dust({ x, y: this.gy(x, z) + 0.6 + rnd(), z }, 1.4, 0xf4f4f0, 1);
     }
     g.audio.whoosh();
     if (hit.length >= 6) k.comboLog('kokuban.many', { n: hit.length });
@@ -153,7 +154,7 @@ export class FourthSkills {
             const side = (e.x - x) * dz - (e.z - z) * dx >= 0 ? 1 : -1;
             k.hit(e, 20 + 9 * L, { x: dx * 8 + dz * side * 7, y: 6 + 0.5 * L, z: dz * 8 - dx * side * 7 });
           }
-          if (Math.random() < dt * 30) g.fx.dust({ x, y: y + 0.1, z }, 0.6, 0xcbb89a, 1);
+          if (rnd() < dt * 30) g.fx.dust({ x, y: y + 0.1, z }, 0.6, 0xcbb89a, 1);
           return t < life;
         },
         dispose: () => {
@@ -281,8 +282,8 @@ export class FourthSkills {
         t += dt;
         while (made < n && t > made * (2.4 / n)) {
           made++;
-          const a = Math.random() * Math.PI * 2;
-          const rr = Math.sqrt(Math.random()) * spread;
+          const a = rnd() * Math.PI * 2;
+          const rr = Math.sqrt(rnd()) * spread;
           const x = c.x + Math.cos(a) * rr;
           const z = c.z + Math.sin(a) * rr;
           const gy = this.gy(x, z);

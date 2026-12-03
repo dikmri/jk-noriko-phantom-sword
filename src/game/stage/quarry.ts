@@ -12,6 +12,7 @@ import { DAY_SKY, Stage } from './index';
 import { benchRange, HEAP, nearRoad, PC, pitDist, polar, quarryHeight, R_RIM, RAMP, ringDir, roadPoints, ROAD_W, RoadPt, smooth } from './quarry_shape';
 import { HeightGrid, terrainMesh } from './terrain';
 import { dirt, gravel } from './textures';
+import { rnd } from '../../core/rand';
 
 const S = { sleep: true };
 /** 発破の爆発の半径と、予告の秒数 */
@@ -182,7 +183,7 @@ export function quarry(g: Game, w: WorldMap): Stage {
   const STORE = { x: -2, z: -46 };
 
   function addTnt(x: number, z: number, y?: number): void {
-    const p = w.spawnProp('tnt', { x, y: y ?? grid.at(x, z) + 0.01, z }, Math.random() * 0.4 - 0.2, S);
+    const p = w.spawnProp('tnt', { x, y: y ?? grid.at(x, z) + 0.01, z }, rnd() * 0.4 - 0.2, S);
     if (p) tnts.push(p);
   }
 
@@ -504,7 +505,7 @@ export function quarry(g: Game, w: WorldMap): Stage {
           g.hud.toast('トロッコが暴走してくる！ 運搬路（赤い帯）から離れろ！', 'warn');
           g.audio.warn();
         }
-        cartT = 28 + Math.random() * 8;
+        cartT = 28 + rnd() * 8;
       }
       if (cartWarn >= 0) {
         cartWarn -= dt;
@@ -567,7 +568,7 @@ export function quarry(g: Game, w: WorldMap): Stage {
               pr.life = Math.min(pr.life, 30);
               log('quarry.cart.push', {}, { speed: Math.round(Math.abs(vt) * 10) / 10, at: r.i, time: Math.round(g.time) });
             }
-            if (Math.random() < dt * 8) g.fx.dust({ x: t.x, y: t.y - pr.half.y, z: t.z }, 0.6, 0xc8b490, 1);
+            if (rnd() < dt * 8) g.fx.dust({ x: t.x, y: t.y - pr.half.y, z: t.z }, 0.6, 0xc8b490, 1);
           }
         } else if (sp > 3) w.heat(pr, 0.3);
         // ノリコをひく
@@ -583,13 +584,13 @@ export function quarry(g: Game, w: WorldMap): Stage {
       if (!blast) {
         blastT -= dt;
         if (blastT <= 0 && sites.length) {
-          blastT = 35 + Math.random() * 10;
+          blastT = 35 + rnd() * 10;
           const near = sites.filter((s) => {
             const d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z);
             return d > 10 && d < 42;
           });
           const pool = near.length ? near : sites;
-          const s = pool[Math.floor(Math.random() * pool.length)];
+          const s = pool[Math.floor(rnd() * pool.length)];
           blast = { x: s.x, y: grid.at(s.x, s.z), z: s.z, t: BLAST_WARN, ring: 0, k: s.k };
           if (blastDisc) {
             blastDisc.position.set(s.x, blast.y + 0.15, s.z);
@@ -615,17 +616,17 @@ export function quarry(g: Game, w: WorldMap): Stage {
           g.explode({ x: bl.x, y: bl.y + 1, z: bl.z }, BLAST_R, 140, { force: 20, struct: 280, hurtPlayer: true, source: 'prop', element: 'fire' });
           g.fx.dust({ x: bl.x, y: bl.y + 1, z: bl.z }, 3, 0xd8c8a0, 10);
           // 大岩を穴の中心の方へ転がす
-          const n = 2 + (Math.random() < 0.5 ? 1 : 0);
+          const n = 2 + (rnd() < 0.5 ? 1 : 0);
           for (let i = 0; i < n; i++) {
-            const ox = (Math.random() - 0.5) * 3;
-            const oz = (Math.random() - 0.5) * 3;
+            const ox = (rnd() - 0.5) * 3;
+            const oz = (rnd() - 0.5) * 3;
             const x = bl.x + ox;
             const z = bl.z + oz;
             const dx = PC.x - x;
             const dz = PC.z - z;
             const d = Math.hypot(dx, dz) || 1;
-            const sp = 4 + Math.random() * 3;
-            const prop = w.spawnProp('rock', { x, y: grid.at(x, z) + 1.2, z }, Math.random() * 6, { hot: 25, dmgMul: 1.4, life: 25, scale: 0.55 + Math.random() * 0.25, vel: { x: (dx / d) * sp, y: 3, z: (dz / d) * sp }, spin: true });
+            const sp = 4 + rnd() * 3;
+            const prop = w.spawnProp('rock', { x, y: grid.at(x, z) + 1.2, z }, rnd() * 6, { hot: 25, dmgMul: 1.4, life: 25, scale: 0.55 + rnd() * 0.25, vel: { x: (dx / d) * sp, y: 3, z: (dz / d) * sp }, spin: true });
             if (prop) rocks.push({ prop, cd: 0 });
           }
           // TNT が減っていたら、置き場に補充する
@@ -655,7 +656,7 @@ export function quarry(g: Game, w: WorldMap): Stage {
         const v = r.prop.body.linvel();
         const sp = Math.hypot(v.x, v.y, v.z);
         if (sp > 2) w.heat(r.prop, 1);
-        if (sp > 4 && Math.random() < dt * 10) g.fx.dust({ x: t.x, y: t.y - r.prop.half.y, z: t.z }, 1, 0xb0a080, 1);
+        if (sp > 4 && rnd() < dt * 10) g.fx.dust({ x: t.x, y: t.y - r.prop.half.y, z: t.z }, 1, 0xb0a080, 1);
         if (r.cd <= 0 && sp > 4 && Math.hypot(p.pos.x - t.x, p.pos.y + 0.9 - t.y, p.pos.z - t.z) < r.prop.half.y + 0.7) {
           r.cd = 1;
           p.hurt(28, { x: t.x, y: t.y, z: t.z }, '落石');

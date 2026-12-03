@@ -14,6 +14,7 @@ import { CLIFF, EDGES, GEYSERS, onsenHeight, poolDist, POOL_WATER, POOLS, RIVER_
 import { cobble, ishigaki, ryokanWall, signBoard, stoneStairs } from './onsen_tex';
 import { HeightGrid, smoothstep, terrainMesh } from './terrain';
 import { dirt, water } from './textures';
+import { rnd } from '../../core/rand';
 
 /** 間欠泉: 予告の秒数と、噴いている秒数 */
 const G_WARN = 1.6;
@@ -116,8 +117,8 @@ export function onsen(g: Game, w: WorldMap): Stage {
   /** 湯けむり。 */
   const steam = (x: number, y: number, z: number, size = 1, alpha = 0.32) => {
     g.fx.spawn({
-      pos: { x: x + (Math.random() - 0.5) * size, y, z: z + (Math.random() - 0.5) * size },
-      vel: { x: (Math.random() - 0.5) * 0.4, y: 0.9 + Math.random() * 0.7, z: (Math.random() - 0.5) * 0.4 },
+      pos: { x: x + (rnd() - 0.5) * size, y, z: z + (rnd() - 0.5) * size },
+      vel: { x: (rnd() - 0.5) * 0.4, y: 0.9 + rnd() * 0.7, z: (rnd() - 0.5) * 0.4 },
       drag: 0.5, life: 2.2, size: 0.7 * size, size2: 2.4 * size, color: 0xffffff, color2: 0xf0e4dc, shape: SH.PUFF, alpha,
     });
   };
@@ -138,7 +139,7 @@ export function onsen(g: Game, w: WorldMap): Stage {
       const dx = e.x - gs.x;
       const dz = e.z - gs.z;
       const d = Math.hypot(dx, dz) || 1;
-      g.enemies.launch(e, { x: (dx / d) * 2.5, y: 17 + Math.random() * 3, z: (dz / d) * 2.5 });
+      g.enemies.launch(e, { x: (dx / d) * 2.5, y: 17 + rnd() * 3, z: (dz / d) * 2.5 });
       n++;
     });
     g.physics.querySphere({ x: gs.x, y: gs.gy + 1, z: gs.z }, gs.r, G.PROP | G.DEBRIS, (o) => {
@@ -158,11 +159,11 @@ export function onsen(g: Game, w: WorldMap): Stage {
       pl.launch((dx / d) * 3, 17, (dz / d) * 3);
     }
     for (let k = 0; k < 26; k++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = 1.5 + Math.random() * 3.5;
-      g.fx.spawn({ pos: { x: gs.x, y: gs.gy + 0.5, z: gs.z }, vel: { x: Math.cos(a) * sp, y: 6 + Math.random() * 8, z: Math.sin(a) * sp }, grav: -14, life: 0.9, size: 0.35, size2: 0.15, color: 0xe8f8ff, shape: 0, alpha: 0.9 });
+      const a = rnd() * Math.PI * 2;
+      const sp = 1.5 + rnd() * 3.5;
+      g.fx.spawn({ pos: { x: gs.x, y: gs.gy + 0.5, z: gs.z }, vel: { x: Math.cos(a) * sp, y: 6 + rnd() * 8, z: Math.sin(a) * sp }, grav: -14, life: 0.9, size: 0.35, size2: 0.15, color: 0xe8f8ff, shape: 0, alpha: 0.9 });
     }
-    for (let k = 0; k < 8; k++) steam(gs.x, gs.gy + 1 + Math.random() * 6, gs.z, 2.2, 0.4);
+    for (let k = 0; k < 8; k++) steam(gs.x, gs.gy + 1 + rnd() * 6, gs.z, 2.2, 0.4);
     g.fx.ring({ x: gs.x, y: gs.gy + 0.15, z: gs.z }, 0.5, gs.r, 0xffffff, 0.4, 0.6);
     const near = Math.hypot(pl.pos.x - gs.x, pl.pos.z - gs.z) < 30;
     if (near) {
@@ -177,7 +178,7 @@ export function onsen(g: Game, w: WorldMap): Stage {
     let n = 0;
     for (const x of [-2.2, 0, 2.2]) {
       const z = ST_Z1 - 1.5;
-      const prop = w.spawnProp('taru', { x, y: grid.at(x, z) + 0.05, z }, 0, { hot: 30, dmgMul: 1.3, life: 24, vel: { x: (Math.random() - 0.5) * 0.6, y: 0, z: -5 } });
+      const prop = w.spawnProp('taru', { x, y: grid.at(x, z) + 0.05, z }, 0, { hot: 30, dmgMul: 1.3, life: 24, vel: { x: (rnd() - 0.5) * 0.6, y: 0, z: -5 } });
       if (prop) {
         rolling.push({ prop, cd: 0 });
         n++;
@@ -284,14 +285,14 @@ export function onsen(g: Game, w: WorldMap): Stage {
           const a = (k / 26) * Math.PI * 2;
           const x = p.x + Math.cos(a) * p.rx * 1.02;
           const z = p.z + Math.sin(a) * p.rz * 1.02;
-          const s = 0.35 + Math.random() * 0.3;
-          q.setFromEuler(ev.set(Math.random() * 3, Math.random() * 3, Math.random() * 3));
+          const s = 0.35 + rnd() * 0.3;
+          q.setFromEuler(ev.set(rnd() * 3, rnd() * 3, rnd() * 3));
           m4.compose(new THREE.Vector3(x, terraceH(p.z) + s * 0.3, z), q, new THREE.Vector3(s * 1.2, s * 0.8, s));
           rocks.setMatrixAt(ri++, m4);
         }
         // 浮かぶ湯桶と、縁に積んだ湯桶
         for (let k = 0; k < 2; k++) {
-          const prop = w.spawnProp('oke', { x: p.x + (k ? 1.5 : -1.8), y: poolY[i] - 0.1, z: p.z + (k ? -1 : 0.8) }, Math.random() * 6, {});
+          const prop = w.spawnProp('oke', { x: p.x + (k ? 1.5 : -1.8), y: poolY[i] - 0.1, z: p.z + (k ? -1 : 0.8) }, rnd() * 6, {});
           if (prop) floaters.push({ prop, pool: i });
         }
         const bx = p.x + p.rx + 1.6;
@@ -311,9 +312,9 @@ export function onsen(g: Game, w: WorldMap): Stage {
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(gs.x, gs.gy + 0.03, gs.z);
         for (let k = 0; k < 12; k++) {
-          const a = (k / 12) * Math.PI * 2 + Math.random() * 0.3;
-          const s = 0.28 + Math.random() * 0.22;
-          q.setFromEuler(ev.set(Math.random() * 3, Math.random() * 3, Math.random() * 3));
+          const a = (k / 12) * Math.PI * 2 + rnd() * 0.3;
+          const s = 0.28 + rnd() * 0.22;
+          q.setFromEuler(ev.set(rnd() * 3, rnd() * 3, rnd() * 3));
           m4.compose(new THREE.Vector3(gs.x + Math.cos(a) * 1.15, gs.gy + s * 0.25, gs.z + Math.sin(a) * 1.15), q, new THREE.Vector3(s * 1.2, s * 0.8, s));
           rocks.setMatrixAt(ri++, m4);
         }
@@ -446,7 +447,7 @@ export function onsen(g: Game, w: WorldMap): Stage {
             if (Math.hypot(pl.pos.x - gs.x, pl.pos.z - gs.z) < 26) g.audio.warn();
           }
         } else if (gs.phase === 'warn') {
-          if (Math.random() < dt * 24) g.fx.spawn({ pos: { x: gs.x + (Math.random() - 0.5) * 1.6, y: gs.gy + 0.3, z: gs.z + (Math.random() - 0.5) * 1.6 }, vel: { x: 0, y: 2 + Math.random() * 3, z: 0 }, grav: -8, life: 0.5, size: 0.3, size2: 0.15, color: 0xdff4ff, shape: 0, alpha: 0.9 });
+          if (rnd() < dt * 24) g.fx.spawn({ pos: { x: gs.x + (rnd() - 0.5) * 1.6, y: gs.gy + 0.3, z: gs.z + (rnd() - 0.5) * 1.6 }, vel: { x: 0, y: 2 + rnd() * 3, z: 0 }, grav: -8, life: 0.5, size: 0.3, size2: 0.15, color: 0xdff4ff, shape: 0, alpha: 0.9 });
           if (gs.steamT <= 0) {
             gs.steamT = 0.15;
             steam(gs.x, gs.gy + 0.4, gs.z, 1.2, 0.35);
@@ -463,13 +464,13 @@ export function onsen(g: Game, w: WorldMap): Stage {
             gs.col.scale.set(1, Math.max(0.01, k), 1);
             gs.col.position.y = gs.gy + 6 * Math.max(0.01, k);
           }
-          if (Math.random() < dt * 50) {
-            const a = Math.random() * Math.PI * 2;
-            g.fx.spawn({ pos: { x: gs.x, y: gs.gy + 9 + Math.random() * 3, z: gs.z }, vel: { x: Math.cos(a) * 3, y: 2, z: Math.sin(a) * 3 }, grav: -14, life: 1, size: 0.5, size2: 0.2, color: 0xe8f8ff, shape: 0, alpha: 0.9 });
+          if (rnd() < dt * 50) {
+            const a = rnd() * Math.PI * 2;
+            g.fx.spawn({ pos: { x: gs.x, y: gs.gy + 9 + rnd() * 3, z: gs.z }, vel: { x: Math.cos(a) * 3, y: 2, z: Math.sin(a) * 3 }, grav: -14, life: 1, size: 0.5, size2: 0.2, color: 0xe8f8ff, shape: 0, alpha: 0.9 });
           }
           if (gs.t <= 0) {
             gs.phase = 'idle';
-            gs.t = 12 + Math.random() * 6;
+            gs.t = 12 + rnd() * 6;
             if (gs.col) gs.col.visible = false;
           }
         }
@@ -503,13 +504,13 @@ export function onsen(g: Game, w: WorldMap): Stage {
       steamT -= dt;
       if (steamT <= 0) {
         steamT = 0.12;
-        const i = Math.floor(Math.random() * POOLS.length);
+        const i = Math.floor(rnd() * POOLS.length);
         const p = POOLS[i];
-        const a = Math.random() * Math.PI * 2;
-        const r = Math.random() * 0.8;
+        const a = rnd() * Math.PI * 2;
+        const r = rnd() * 0.8;
         steam(p.x + Math.cos(a) * p.rx * r, poolY[i] + 0.2, p.z + Math.sin(a) * p.rz * r, 1.4, 0.28);
-        if (Math.random() < 0.35) {
-          const z = pl.pos.z + (Math.random() - 0.5) * 50;
+        if (rnd() < 0.35) {
+          const z = pl.pos.z + (rnd() - 0.5) * 50;
           steam(riverX(z), grid.at(riverX(z), z) + 0.6, z, 2, 0.2);
         }
       }
@@ -532,7 +533,7 @@ export function onsen(g: Game, w: WorldMap): Stage {
       // 上から転がってくる酒樽: 予告（大通りに赤い輪）のあと 1.3 秒で転がす
       taruT -= dt;
       if (taruT <= 0) {
-        taruT = 26 + Math.random() * 8;
+        taruT = 26 + rnd() * 8;
         taruPending = 1.3;
         g.hud.toast('酒樽が転がってくる！ 大通りから離れて！', 'warn');
         if (Math.abs(pl.pos.x) < 20) g.audio.warn();
@@ -553,7 +554,7 @@ export function onsen(g: Game, w: WorldMap): Stage {
         const v = r.prop.body.linvel();
         const sp = Math.hypot(v.x, v.y, v.z);
         if (sp > 2) w.heat(r.prop, 1);
-        if (sp > 4 && Math.random() < dt * 8) g.fx.dust({ x: t.x, y: t.y - r.prop.half.y, z: t.z }, 0.8, 0xb8a888, 1);
+        if (sp > 4 && rnd() < dt * 8) g.fx.dust({ x: t.x, y: t.y - r.prop.half.y, z: t.z }, 0.8, 0xb8a888, 1);
         // ノリコをひく
         if (r.cd <= 0 && sp > 4 && Math.hypot(pl.pos.x - t.x, pl.pos.y + 0.9 - t.y, pl.pos.z - t.z) < r.prop.half.y + 0.75) {
           r.cd = 1;

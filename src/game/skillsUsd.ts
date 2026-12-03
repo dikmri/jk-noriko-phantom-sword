@@ -6,6 +6,7 @@ import { ZONE } from './fx';
 import type { Game } from './game';
 import type { SkillInst, Skills } from './skills';
 import { Prop, PROPS } from './world';
+import { rnd } from '../core/rand';
 
 type Handler = (s: SkillInst, dt: number) => void;
 type SpawnOpts = { vel?: V3; life?: number; scale?: number; sleep?: boolean; dmgMul?: number; hot?: number; spin?: boolean };
@@ -92,17 +93,17 @@ export class UsdSkills {
     s.cd = k.cdOf(E ? 9 : 11 - 0.5 * L);
     const drops = E ? 2 : 1;
     for (let d = 0; d < drops; d++) {
-      const a = Math.random() * Math.PI * 2;
+      const a = rnd() * Math.PI * 2;
       const x = c.x + (d ? Math.cos(a) * 3.5 : 0);
       const z = c.z + (d ? Math.sin(a) * 3.5 : 0);
       const gy = this.gy(x, z);
       g.fx.ring({ x, y: gy + 0.1, z }, 0.5, 3.2, ZONE.ally, 0.8, 0.7);
-      const p = this.spawnU('u_piano', { x, y: gy + 10 + d * 2, z }, Math.random() * Math.PI * 2, { vel: { x: 0, y: -16, z: 0 }, hot: 4, dmgMul: 3 });
+      const p = this.spawnU('u_piano', { x, y: gy + 10 + d * 2, z }, rnd() * Math.PI * 2, { vel: { x: 0, y: -16, z: 0 }, hot: 4, dmgMul: 3 });
       if (!p) continue;
       let t = 0;
       let landed = false;
       let tick = 0;
-      let ang = Math.random() * 6;
+      let ang = rnd() * 6;
       k.addTask({
         update: (dt) => {
           if (!p.alive) return false;
@@ -134,7 +135,7 @@ export class UsdSkills {
             for (let i = 0; i < n; i++) {
               const b = ang + (i * Math.PI * 2) / n;
               const tgt = E ? g.enemies.nearest({ x: tr.x + Math.sin(b) * 4, y: tr.y, z: tr.z + Math.cos(b) * 4 }, 10) : null;
-              g.projectiles.fire({ emoji: Math.random() < 0.5 ? '🎵' : '🎶', size: 0.7, pos: { x: tr.x, y: tr.y + 0.7, z: tr.z }, vel: { x: Math.sin(b) * 12, y: 1.2, z: Math.cos(b) * 12 }, r: 0.4, dmg: 10 + 4 * L, life: 1.1, pierce: 1, knock: 2, homing: E ? 5 : 0, target: tgt });
+              g.projectiles.fire({ emoji: rnd() < 0.5 ? '🎵' : '🎶', size: 0.7, pos: { x: tr.x, y: tr.y + 0.7, z: tr.z }, vel: { x: Math.sin(b) * 12, y: 1.2, z: Math.cos(b) * 12 }, r: 0.4, dmg: 10 + 4 * L, life: 1.1, pierce: 1, knock: 2, homing: E ? 5 : 0, target: tgt });
             }
             ang += 0.35;
             this.kick(p, 'key', -0.4);
@@ -198,7 +199,7 @@ export class UsdSkills {
             k.hit(e, 12 + 5 * L, { x: dir.x * 8, y: 4, z: dir.z * 8 });
             g.enemies.launch(e, { x: dir.x * (6 + (E ? 4 : 0)), y: 11 + 1.2 * L + (E ? 4 : 0), z: dir.z * (6 + (E ? 4 : 0)) });
           }
-          if (Math.random() < dt * 20) g.fx.dust({ x, y: this.gy(x, z) + 0.1, z }, 1, 0xcbb89a, 1);
+          if (rnd() < dt * 20) g.fx.dust({ x, y: this.gy(x, z) + 0.1, z }, 1, 0xcbb89a, 1);
           if (t < 2.4) return true;
           if (scooped.size >= 6) k.comboLog('forklift.many', { n: scooped.size });
           p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
@@ -253,7 +254,7 @@ export class UsdSkills {
           slam = gap;
           // 3 つに 1 つのロッカーの扉が開いて、近くの敵をはたく
           for (const p of ring) {
-            if (!p.alive || Math.random() > 0.34) continue;
+            if (!p.alive || rnd() > 0.34) continue;
             this.kick(p, 'door', 7);
             const tr = p.body.translation();
             const inx = (cx - tr.x) / R;
@@ -335,7 +336,7 @@ export class UsdSkills {
               flung++;
             }
           });
-          if (Math.random() < 0.5) g.fx.ring({ x: c.x, y: gy + 0.1, z: c.z }, plat * 0.6, plat, ZONE.ally, 0.2, 0.4);
+          if (rnd() < 0.5) g.fx.ring({ x: c.x, y: gy + 0.1, z: c.z }, plat * 0.6, plat, ZONE.ally, 0.2, 0.4);
         }
         if (t < dur) return true;
         if (flung >= 10) k.comboLog('merrygo.many', { n: flung });
@@ -373,10 +374,10 @@ export class UsdSkills {
   private rocket(pos: V3, vel: V3, scale: number, L: number, E: boolean, life: number): void {
     const g = this.g;
     const k = this.k;
-    const p = this.spawnU('u_gascyl', pos, Math.random() * Math.PI * 2, { vel, spin: true, hot: 3, dmgMul: 2, scale });
+    const p = this.spawnU('u_gascyl', pos, rnd() * Math.PI * 2, { vel, spin: true, hot: 3, dmgMul: 2, scale });
     if (!p) return;
     let t = 0;
-    const wob = Math.random() * 6;
+    const wob = rnd() * 6;
     this.joint(p, 'handwheel', 25);
     const boom = () => {
       const tr = p.body.translation();
@@ -385,8 +386,8 @@ export class UsdSkills {
       g.explode(at, k.area((3.5 + 0.2 * L) * scale), (30 + 10 * L) * scale, { source: 'skill', force: 14, struct: 20 * scale, element: 'fire' });
       if (E && scale >= 1) {
         for (let j = 0; j < 3; j++) {
-          const a = Math.random() * Math.PI * 2;
-          this.rocket({ x: at.x, y: at.y + 0.5, z: at.z }, { x: Math.cos(a) * 7, y: 6, z: Math.sin(a) * 7 }, 0.6, L, E, 0.8 + Math.random() * 0.5);
+          const a = rnd() * Math.PI * 2;
+          this.rocket({ x: at.x, y: at.y + 0.5, z: at.z }, { x: Math.cos(a) * 7, y: 6, z: Math.sin(a) * 7 }, 0.6, L, E, 0.8 + rnd() * 0.5);
         }
       }
     };
@@ -403,7 +404,7 @@ export class UsdSkills {
         const az = dir.x * Math.sin(w) + dir.z * Math.cos(w);
         const m = p.mass;
         p.body.applyImpulse({ x: ax * m * 26 * dt, y: m * (tr.y - this.gy(tr.x, tr.z) < 1.2 ? 14 : 4) * dt, z: az * m * 26 * dt }, true);
-        if (Math.random() < dt * 40) g.fx.spawn({ pos: { x: tr.x, y: tr.y, z: tr.z }, vel: { x: -ax * 2, y: 0.5, z: -az * 2 }, life: 0.5, size: 0.3 * scale, size2: 0.7 * scale, color: 0xd8d8d8, shape: 0, alpha: 0.7 });
+        if (rnd() < dt * 40) g.fx.spawn({ pos: { x: tr.x, y: tr.y, z: tr.z }, vel: { x: -ax * 2, y: 0.5, z: -az * 2 }, life: 0.5, size: 0.3 * scale, size2: 0.7 * scale, color: 0xd8d8d8, shape: 0, alpha: 0.7 });
         const hitE = e && Math.hypot(e.x - tr.x, e.z - tr.z) < 1.1 + 0.4 * scale;
         if (!hitE && t < life) return true;
         boom();
@@ -433,7 +434,7 @@ export class UsdSkills {
     const lanes = E ? [{ x: -toC.z, z: toC.x }, { x: toC.x, z: toC.z }] : [{ x: -toC.z, z: toC.x }];
     const per = (3 + L + g.stats.amount) * (E ? 2 : 1);
     for (const dir of lanes) {
-      const side = Math.random() < 0.5 ? 1 : -1;
+      const side = rnd() < 0.5 ? 1 : -1;
       const sx = c.x + dir.z * 3 * side;
       const sz = c.z - dir.x * 3 * side;
       const sig = this.spawnU('u_signal', { x: sx, y: this.gy(sx, sz), z: sz }, yawOf(dir), { life: 4 });
@@ -451,7 +452,7 @@ export class UsdSkills {
           if (t < next) return true;
           if (made >= Math.ceil(per / lanes.length)) return false;
           next = t + 0.16;
-          const off = (Math.random() - 0.5) * 2.4;
+          const off = (rnd() - 0.5) * 2.4;
           const x = c.x - dir.x * 14 + -dir.z * off;
           const z = c.z - dir.z * 14 + dir.x * off;
           const cart = this.spawnU('u_cart', { x, y: this.gy(x, z) + 0.05, z }, yawOf(dir), { vel: { x: dir.x * (15 + L), y: 0, z: dir.z * (15 + L) }, hot: 3.5, dmgMul: 2.5, life: 4 });
@@ -603,7 +604,7 @@ export class UsdSkills {
       p.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
       p.rooted = true;
       p.col.setCollisionGroups(groups(G.PROP, 0));
-      this.drones.push({ p, a: Math.random() * Math.PI * 2, fire: 0.3 + this.drones.length * 0.15 });
+      this.drones.push({ p, a: rnd() * Math.PI * 2, fire: 0.3 + this.drones.length * 0.15 });
     }
     const gap = E ? 0.45 : 0.9 - 0.08 * L;
     const n = this.drones.length;

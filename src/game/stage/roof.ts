@@ -11,6 +11,7 @@ import type { WorldMap } from '../world';
 import { DAY_SKY, Stage } from './index';
 import { roofFloor } from './textures';
 import { boxPile } from './yard';
+import { rnd } from '../../core/rand';
 
 /** 屋上の半分の大きさ (m) */
 const RX = 46;
@@ -126,7 +127,7 @@ export function roof(g: Game, w: WorldMap): Stage {
       if (phase === 'calm' && gustT <= 0) {
         phase = 'warn';
         gustT = 2.5;
-        dir = Math.random() < 0.5 ? -1 : 1;
+        dir = rnd() < 0.5 ? -1 : 1;
         g.hud.toast(`突風が来る！（${dir > 0 ? '西' : '東'}へ流される）`, 'warn');
         g.audio.whoosh();
         log('roof.gust', { dir }, { time: Math.round(g.time) });
@@ -155,14 +156,14 @@ export function roof(g: Game, w: WorldMap): Stage {
         pl.windX = dir * 2.4;
         if (gustT <= 0) {
           phase = 'calm';
-          gustT = 22 + Math.random() * 6;
+          gustT = 22 + rnd() * 6;
           pl.windX = 0;
         }
       }
       // 風の筋（予告中は少し、吹いている間は多く）
-      if (phase !== 'calm' && Math.random() < dt * (phase === 'blow' ? 60 : 12)) {
+      if (phase !== 'calm' && rnd() < dt * (phase === 'blow' ? 60 : 12)) {
         const p = pl.pos;
-        g.fx.spawn({ pos: { x: p.x - dir * 14 + (Math.random() - 0.5) * 6, y: 0.5 + Math.random() * 3, z: p.z + (Math.random() - 0.5) * 24 }, vel: { x: dir * 30, y: 0, z: 0 }, life: 0.6, size: 0.25, size2: 0.1, color: 0xffffff, shape: 0, alpha: 0.6 });
+        g.fx.spawn({ pos: { x: p.x - dir * 14 + (rnd() - 0.5) * 6, y: 0.5 + rnd() * 3, z: p.z + (rnd() - 0.5) * 24 }, vel: { x: dir * 30, y: 0, z: 0 }, life: 0.6, size: 0.25, size2: 0.1, color: 0xffffff, shape: 0, alpha: 0.6 });
       }
     },
 

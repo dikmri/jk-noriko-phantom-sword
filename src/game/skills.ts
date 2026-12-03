@@ -17,6 +17,7 @@ import { UsdSkills } from './skillsUsd';
 import { ThirdSkills } from './skillsThird';
 import { FourthSkills } from './skillsFourth';
 import { PROPS, type Chunk, type Prop } from './world';
+import { rnd } from '../core/rand';
 
 export interface SkillInst extends Owned {
   cd: number;
@@ -189,7 +190,7 @@ export class Skills {
     const skip = new Set(['gaman', 'slashwave', 'boomsword', 'grow', 'purinto', 'drone', 'straw']);
     const c = this.actives.filter((s) => !CONTINUOUS.has(s.id) && !skip.has(s.id) && this.handlers[s.id]);
     if (!c.length || this.g.player.dead) return null;
-    const s = c[Math.floor(Math.random() * c.length)];
+    const s = c[Math.floor(rnd() * c.length)];
     const keep = s.cd;
     this.run(s, this.handlers[s.id], 0);
     s.cd = keep;
@@ -220,7 +221,7 @@ export class Skills {
     for (const a of actives) {
       const def = SKILL_MAP[a.id];
       if (!def || this.get(a.id)) continue;
-      const cur: SkillInst = { id: a.id, level: a.level, evolved: a.evolved, brk: a.brk, bk: a.bk ? { ...a.bk } : undefined, cd: 0.6 + Math.random(), st: a.stacks ? { stacks: a.stacks } : {} };
+      const cur: SkillInst = { id: a.id, level: a.level, evolved: a.evolved, brk: a.brk, bk: a.bk ? { ...a.bk } : undefined, cd: 0.6 + rnd(), st: a.stacks ? { stacks: a.stacks } : {} };
       cur.bm = breakMul(cur.bk);
       cur.ctx = def.dmg ? { ...def.dmg, mul: cur.bm.dmg } : null;
       this.actives.push(cur);
@@ -314,7 +315,7 @@ export class Skills {
   hit(e: Enemy, amount: number, impulse?: V3, quiet = false): boolean {
     const g = this.g;
     const st = g.stats;
-    const crit = Math.random() < st.crit;
+    const crit = rnd() < st.crit;
     const k = st.knockback;
     const imp = impulse && k !== 1 ? { x: impulse.x * k, y: impulse.y * k, z: impulse.z * k } : impulse;
     const ctx = this.cur;
@@ -391,10 +392,10 @@ export class Skills {
     s.cd = this.cdOf(E ? 0.13 : 1.05 - 0.07 * L);
     const from = this.chest();
     for (let i = 0; i < n; i++) {
-      const t = E ? targets[Math.floor(Math.random() * targets.length)] : targets[i % targets.length];
+      const t = E ? targets[Math.floor(rnd() * targets.length)] : targets[i % targets.length];
       const d = this.dirTo(from, t);
       const sp = 27;
-      g.projectiles.fire({ emoji: '🖍️', size: 0.55, pos: from, vel: { x: d.x * sp + (Math.random() - 0.5) * 2, y: d.y * sp, z: d.z * sp + (Math.random() - 0.5) * 2 }, r: 0.25, dmg: E ? 11 : 7 + 3 * L, life: 1.4, pierce: E ? 1 : (L >= 3 ? 1 : 0) + (L >= 5 ? 1 : 0), spin: 14, knock: 2.5, struct: 2 });
+      g.projectiles.fire({ emoji: '🖍️', size: 0.55, pos: from, vel: { x: d.x * sp + (rnd() - 0.5) * 2, y: d.y * sp, z: d.z * sp + (rnd() - 0.5) * 2 }, r: 0.25, dmg: E ? 11 : 7 + 3 * L, life: 1.4, pierce: E ? 1 : (L >= 3 ? 1 : 0) + (L >= 5 ? 1 : 0), spin: 14, knock: 2.5, struct: 2 });
     }
     g.audio.shoot();
   }
@@ -449,7 +450,7 @@ export class Skills {
         const t = g.enemies.random(g.player.pos, 20);
         if (!t) break;
         any = true;
-        g.projectiles.fire({ emoji: '✏️', size: 1.1, pos: { x: t.x + (Math.random() - 0.5) * 2, y: 14 + Math.random() * 5, z: t.z + (Math.random() - 0.5) * 2 }, vel: { x: 0, y: -30, z: 0 }, r: 0.4, dmg: 0, life: 2, grav: -1, explode: { r: this.area(1.6), dmg: 26, force: 7, struct: 8 }, ghost: false });
+        g.projectiles.fire({ emoji: '✏️', size: 1.1, pos: { x: t.x + (rnd() - 0.5) * 2, y: 14 + rnd() * 5, z: t.z + (rnd() - 0.5) * 2 }, vel: { x: 0, y: -30, z: 0 }, r: 0.4, dmg: 0, life: 2, grav: -1, explode: { r: this.area(1.6), dmg: 26, force: 7, struct: 8 }, ghost: false });
       }
       s.cd = any ? this.cdOf(0.9) : 0.3;
       if (any) g.audio.shoot();
@@ -477,8 +478,8 @@ export class Skills {
       s.cd = this.cdOf(3.4);
       const n = 1 + g.stats.amount;
       for (let i = 0; i < n; i++) {
-        const tx = c.x + (i ? (Math.random() - 0.5) * 9 : 0);
-        const tz = c.z + (i ? (Math.random() - 0.5) * 9 : 0);
+        const tx = c.x + (i ? (rnd() - 0.5) * 9 : 0);
+        const tz = c.z + (i ? (rnd() - 0.5) * 9 : 0);
         const r = this.area(6);
         g.fx.ring({ x: tx, y: 0.1, z: tz }, r, r * 0.2, ZONE.ally, 0.9, 0.8);
         g.projectiles.fire({ emoji: '☄️', size: 4, pos: { x: tx - 12, y: 30, z: tz - 6 }, vel: { x: 12 / 0.9, y: -30 / 0.9, z: 6 / 0.9 }, r: 1.2, dmg: 0, life: 2, grav: -0.01, ghost: true, element: 'fire', explode: { r, dmg: 120, force: 24, struct: 170 } });
@@ -547,8 +548,8 @@ export class Skills {
     const T = 0.85;
     const grav = -20;
     for (let i = 0; i < n; i++) {
-      const tx = c.x + (i ? (Math.random() - 0.5) * 7 : 0);
-      const tz = c.z + (i ? (Math.random() - 0.5) * 7 : 0);
+      const tx = c.x + (i ? (rnd() - 0.5) * 7 : 0);
+      const tz = c.z + (i ? (rnd() - 0.5) * 7 : 0);
       const r = this.area(2.3 + 0.2 * L);
       g.projectiles.fire({
         emoji: E ? '🍛' : '🥛', size: 0.8, pos: from, vel: { x: (tx - from.x) / T, y: (0.2 - from.y - 0.5 * grav * T * T) / T, z: (tz - from.z) / T }, r: 0.3, dmg: 0, life: 3, grav, spin: 8, ghost: true,
@@ -589,7 +590,7 @@ export class Skills {
             }
             g.enemies.wetIt(e, 4);
             // 滑って転ぶ。アイスバーン（ブリザドを持っている）なら凍って、もっと滑る
-            const a = Math.random() * Math.PI * 2;
+            const a = rnd() * Math.PI * 2;
             if (icy) {
               g.enemies.freeze(e, 1.0);
               frozen++;
@@ -622,7 +623,7 @@ export class Skills {
       if (!t) break;
       any = true;
       const dmg = 16 + 5 * L;
-      g.fx.bolt({ x: t.x + (Math.random() - 0.5) * 3, y: 22, z: t.z + (Math.random() - 0.5) * 3 }, { x: t.x, y: t.y, z: t.z }, 0xfff7a0, 0.5, 1.1);
+      g.fx.bolt({ x: t.x + (rnd() - 0.5) * 3, y: 22, z: t.z + (rnd() - 0.5) * 3 }, { x: t.x, y: t.y, z: t.z }, 0xfff7a0, 0.5, 1.1);
       g.fx.element({ x: t.x, y: t.y, z: t.z }, 'elec', 1.3);
       g.fx.ring({ x: t.x, y: 0.1, z: t.z }, 0.3, 2, ZONE.ally, 0.2);
       const wasWet = t.wet > 0;
@@ -678,8 +679,8 @@ export class Skills {
     g.fx.flash('ice');
     g.audio.freeze();
     for (let i = 0; i < 10; i++) {
-      const a = Math.random() * Math.PI * 2;
-      g.fx.element({ x: p.x + Math.cos(a) * r * Math.random(), y: 0.6, z: p.z + Math.sin(a) * r * Math.random() }, 'ice', 1.2);
+      const a = rnd() * Math.PI * 2;
+      g.fx.element({ x: p.x + Math.cos(a) * r * rnd(), y: 0.6, z: p.z + Math.sin(a) * r * rnd() }, 'ice', 1.2);
     }
     let wet = 0;
     g.enemies.inRadius(p, r, (e) => {
@@ -792,12 +793,12 @@ export class Skills {
     s.cd = this.cdOf(E ? 9 : 8 - 0.5 * L);
     const n = E ? 1 : 1 + (L >= 4 ? 1 : 0);
     for (let i = 0; i < n; i++) {
-      const px = c.x + (i ? (Math.random() - 0.5) * 8 : 0);
-      const pz = c.z + (i ? (Math.random() - 0.5) * 8 : 0);
+      const px = c.x + (i ? (rnd() - 0.5) * 8 : 0);
+      const pz = c.z + (i ? (rnd() - 0.5) * 8 : 0);
       const pos = { x: px, y: g.world.groundY(px, pz) + 18 + i * 3, z: pz };
       const r = this.area(E ? 9 : 3 + 0.3 * L);
       g.fx.ring({ x: pos.x, y: 0.1, z: pos.z }, r, r * 0.3, ZONE.ally, 0.7, 0.8);
-      const prop = g.world.spawnProp(E ? 'bigstatue' : 'statue', pos, Math.random() * 6, { vel: { x: 0, y: -24, z: 0 }, life: E ? 7 : 10, scale: E ? 2.8 : 1, hot: 8, dmgMul: 3 + L });
+      const prop = g.world.spawnProp(E ? 'bigstatue' : 'statue', pos, rnd() * 6, { vel: { x: 0, y: -24, z: 0 }, life: E ? 7 : 10, scale: E ? 2.8 : 1, hot: 8, dmgMul: 3 + L });
       if (!prop) continue;
       this.watchLanding(prop, () => {
         const t = prop.body.translation();
@@ -845,7 +846,7 @@ export class Skills {
     const sp = 22 + 2 * L;
     for (let i = 0; i < n; i++) {
       const a = E ? (i / n) * Math.PI * 2 : base + (i - (n - 1) / 2) * 0.3;
-      g.world.spawnProp('ball', { x: from.x + Math.sin(a) * 0.8, y: from.y - 0.2, z: from.z + Math.cos(a) * 0.8 }, 0, { vel: { x: Math.sin(a) * sp, y: 3 + Math.random() * 3, z: Math.cos(a) * sp }, life: E ? 6 : 5, scale: E ? 0.7 : 1.7, hot: 6, dmgMul: E ? 3 : 2.5 + 0.6 * L, spin: true });
+      g.world.spawnProp('ball', { x: from.x + Math.sin(a) * 0.8, y: from.y - 0.2, z: from.z + Math.cos(a) * 0.8 }, 0, { vel: { x: Math.sin(a) * sp, y: 3 + rnd() * 3, z: Math.cos(a) * sp }, life: E ? 6 : 5, scale: E ? 0.7 : 1.7, hot: 6, dmgMul: E ? 3 : 2.5 + 0.6 * L, spin: true });
     }
     g.audio.shoot();
   }
@@ -881,7 +882,7 @@ export class Skills {
         sp.scale.setScalar(2.5 + Math.sin(t * 10) * 0.3 + (E ? 2 : 0));
         if (tick <= 0) {
           tick = 0.08;
-          g.fx.element({ x: pos.x + (Math.random() - 0.5) * r, y: pos.y + Math.random(), z: pos.z + (Math.random() - 0.5) * r }, 'dark', 0.8);
+          g.fx.element({ x: pos.x + (rnd() - 0.5) * r, y: pos.y + rnd(), z: pos.z + (rnd() - 0.5) * r }, 'dark', 0.8);
           g.enemies.inRadius(pos, r, (e, d) => {
             if (e.def.boss) return;
             const inv = 1 / Math.max(0.5, d);
@@ -1027,7 +1028,7 @@ export class Skills {
             const at = { x: p.x + f.x * d, y: p.y, z: p.z + f.z * d };
             g.world.blast(at, width + 0.6, E ? 30 : 3, 5, 3);
           }
-          g.fx.element({ x: p.x + f.x * (2 + Math.random() * length * 0.7), y: p.y, z: p.z + f.z * (2 + Math.random() * length * 0.7) }, 'elec', 1);
+          g.fx.element({ x: p.x + f.x * (2 + rnd() * length * 0.7), y: p.y, z: p.z + f.z * (2 + rnd() * length * 0.7) }, 'elec', 1);
           g.fx.shake('S');
         }
         return t < life;
@@ -1135,7 +1136,7 @@ export class Skills {
             const y = e.y + 11 * dt;
             e.body.setTranslation({ x: e.x + (cx - e.x) * dt * 1.5, y, z: e.z + (cz - e.z) * dt * 1.5 }, true);
             e.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-            if (Math.random() < dt * 10) g.fx.bolt({ x: cx, y: 13.5, z: cz }, { x: e.x, y: e.y, z: e.z }, 0x9fffb0, 0.3, 0.1, 0.08);
+            if (rnd() < dt * 10) g.fx.bolt({ x: cx, y: 13.5, z: cz }, { x: e.x, y: e.y, z: e.z }, 0x9fffb0, 0.3, 0.1, 0.08);
           }
           return true;
         }
@@ -1143,7 +1144,7 @@ export class Skills {
           if (e.state !== 'held') continue;
           e.body.setGravityScale(1, true);
           e.state = 'walk';
-          const a = Math.random() * Math.PI * 2;
+          const a = rnd() * Math.PI * 2;
           g.enemies.push(e, { x: Math.cos(a) * 7, y: -8, z: Math.sin(a) * 7 }, true);
         }
         return false;
@@ -1233,7 +1234,7 @@ export class Skills {
     if (st.sig !== sig) {
       st.cats?.forEach((c) => c.sp.removeFromParent());
       st.cats = [];
-      for (let i = 0; i < n; i++) st.cats.push({ sp: this.sprite(E ? '🐅' : '🐈', E ? 3 : 1.1), x: g.player.pos.x + i, z: g.player.pos.z - 1, cd: 0, target: null, hop: Math.random() * 6 });
+      for (let i = 0; i < n; i++) st.cats.push({ sp: this.sprite(E ? '🐅' : '🐈', E ? 3 : 1.1), x: g.player.pos.x + i, z: g.player.pos.z - 1, cd: 0, target: null, hop: rnd() * 6 });
       st.sig = sig;
       g.audio.cat();
     }
@@ -1242,7 +1243,7 @@ export class Skills {
       c.cd -= dt;
       c.hop += dt * 14;
       if (!c.target || c.target.state === 'dead' || !c.target.alive || Math.hypot(c.target.x - p.x, c.target.z - p.z) > 18) {
-        c.target = g.enemies.nearest({ x: p.x + (Math.random() - 0.5) * 8, y: 0, z: p.z + (Math.random() - 0.5) * 8 }, 16);
+        c.target = g.enemies.nearest({ x: p.x + (rnd() - 0.5) * 8, y: 0, z: p.z + (rnd() - 0.5) * 8 }, 16);
       }
       const tx = c.target ? c.target.x : p.x + Math.sin(c.hop * 0.05) * 2;
       const tz = c.target ? c.target.z : p.z + Math.cos(c.hop * 0.05) * 2;
@@ -1259,7 +1260,7 @@ export class Skills {
         this.hit(c.target, E ? 34 : 5 + 2 * L, { x: (dx / d) * (E ? 13 : 2.5), y: E ? 5 : 1, z: (dz / d) * (E ? 13 : 2.5) });
         g.fx.hitMark({ x: c.target.x, y: c.target.y, z: c.target.z }, E ? 0.7 : 0.2);
         g.audio.hit(E ? 0.7 : 0.2);
-        if (Math.random() < 0.15) g.audio.cat();
+        if (rnd() < 0.15) g.audio.cat();
       }
       const size = E ? 3 : 1.1;
       c.sp.position.set(c.x, size * 0.45 + Math.abs(Math.sin(c.hop)) * 0.25, c.z);
@@ -1341,7 +1342,7 @@ export class Skills {
   /** 毒の霧を置く（理科室の薬品が割れたときにも使う）。dps は 1 秒あたりの毒のダメージ。 */
   addCloud(x: number, z: number, r: number, life: number, dps: number): void {
     if (this.clouds.length >= CLOUD_CAP) this.clouds.shift();
-    this.clouds.push({ x, z, r, life, max: life, dps, tick: 0, fuse: -1, seed: Math.random() * 6, gy: this.g.world.groundY(x, z) });
+    this.clouds.push({ x, z, r, life, max: life, dps, tick: 0, fuse: -1, seed: rnd() * 6, gy: this.g.world.groundY(x, z) });
   }
 
   /** 引火: 炎の爆発が毒の霧に触れたら、霧を順に爆発させる。Game.explode から呼ぶ。 */
@@ -1402,9 +1403,9 @@ export class Skills {
       m.setMatrixAt(i, cm4);
     }
     m.instanceMatrix.needsUpdate = true;
-    if (this.clouds.length && Math.random() < dt * 14) {
-      const c = this.clouds[Math.floor(Math.random() * this.clouds.length)];
-      g.fx.spawn({ pos: { x: c.x + (Math.random() - 0.5) * c.r, y: 0.3, z: c.z + (Math.random() - 0.5) * c.r }, vel: { x: 0, y: 0.8, z: 0 }, life: 0.9, size: c.r * 0.5, size2: c.r * 0.9, color: 0x9fe86a, color2: 0x5a9a3a, shape: 5, alpha: 0.5 });
+    if (this.clouds.length && rnd() < dt * 14) {
+      const c = this.clouds[Math.floor(rnd() * this.clouds.length)];
+      g.fx.spawn({ pos: { x: c.x + (rnd() - 0.5) * c.r, y: 0.3, z: c.z + (rnd() - 0.5) * c.r }, vel: { x: 0, y: 0.8, z: 0 }, life: 0.9, size: c.r * 0.5, size2: c.r * 0.9, color: 0x9fe86a, color2: 0x5a9a3a, shape: 5, alpha: 0.5 });
     }
   }
 
@@ -1421,8 +1422,8 @@ export class Skills {
     s.cd = this.cdOf(4.4 - 0.3 * L);
     const n = 2 + Math.floor(L / 2) + g.stats.amount + (E ? 2 : 0);
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const d = 2.2 + Math.random() * 5;
+      const a = rnd() * Math.PI * 2;
+      const d = 2.2 + rnd() * 5;
       const x = p.x + Math.cos(a) * d;
       const z = p.z + Math.sin(a) * d;
       if (this.peels.length >= 36) this.peels.shift()!.sp.removeFromParent();
@@ -1600,8 +1601,8 @@ export class Skills {
     s.cd = this.cdOf(3.6 - 0.2 * L);
     for (const c of picked) {
       const t0 = c.body.translation();
-      const hover = { x: t0.x, y: 2.2 + Math.random() * 1.2, z: t0.z };
-      const spin = { x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 6, z: (Math.random() - 0.5) * 6 };
+      const hover = { x: t0.x, y: 2.2 + rnd() * 1.2, z: t0.z };
+      const spin = { x: (rnd() - 0.5) * 6, y: (rnd() - 0.5) * 6, z: (rnd() - 0.5) * 6 };
       let t = 0;
       const alive = () => (c.prop ? c.prop.alive && c.prop.dying < 0 : (c.ref as Chunk).state === 'loose');
       this.addTask({
@@ -1612,7 +1613,7 @@ export class Skills {
           if (t < 0.45) {
             c.body.setLinvel({ x: (hover.x - cur.x) * 6, y: (hover.y - cur.y) * 6, z: (hover.z - cur.z) * 6 }, true);
             c.body.setAngvel(spin, true);
-            if (Math.random() < dt * 12) g.fx.element({ x: cur.x, y: cur.y, z: cur.z }, 'dark', 0.6);
+            if (rnd() < dt * 12) g.fx.element({ x: cur.x, y: cur.y, z: cur.z }, 'dark', 0.6);
             return true;
           }
           const target = g.enemies.nearest(cur, 26);
@@ -1708,7 +1709,7 @@ export class Skills {
             g.fx.hitMark({ x: o.x, y: o.y, z: o.z }, 0.4);
             g.audio.hit(0.4);
           }
-          if (Math.random() < dt * 20) g.fx.dust({ x, y: 0.1, z }, 0.4, 0xe6dcc8, 1);
+          if (rnd() < dt * 20) g.fx.dust({ x, y: 0.1, z }, 0.4, 0xe6dcc8, 1);
         });
         if (Math.floor(t * 5) !== Math.floor((t - dt) * 5)) g.audio.whoosh();
         if (t < dur) return true;
@@ -1804,8 +1805,8 @@ export class Skills {
     const T = 0.8;
     const grav = -20;
     for (let i = 0; i < n; i++) {
-      const tx = c.x + (i ? (Math.random() - 0.5) * 6 : 0);
-      const tz = c.z + (i ? (Math.random() - 0.5) * 6 : 0);
+      const tx = c.x + (i ? (rnd() - 0.5) * 6 : 0);
+      const tz = c.z + (i ? (rnd() - 0.5) * 6 : 0);
       const r = this.area(2.6 + 0.25 * L);
       g.projectiles.fire({
         emoji: '🎈', size: 0.9, pos: from, vel: { x: (tx - from.x) / T, y: (0.2 - from.y - 0.5 * grav * T * T) / T, z: (tz - from.z) / T }, r: 0.35, dmg: 0, life: 3, grav, spin: 4, knock: 0,
@@ -1821,9 +1822,9 @@ export class Skills {
     g.fx.element(at, 'water', 1.4 + r * 0.15);
     g.fx.ring({ x: pos.x, y: 0.1, z: pos.z }, 0.3, r, ZONE.ally, 0.35);
     for (let i = 0; i < 10; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = 2 + Math.random() * r;
-      g.fx.spawn({ pos: at, vel: { x: Math.cos(a) * sp, y: 3 + Math.random() * 4, z: Math.sin(a) * sp }, grav: -14, life: 0.6, size: 0.25, size2: 0.1, color: 0xbfe8ff, shape: 0, alpha: 0.9 });
+      const a = rnd() * Math.PI * 2;
+      const sp = 2 + rnd() * r;
+      g.fx.spawn({ pos: at, vel: { x: Math.cos(a) * sp, y: 3 + rnd() * 4, z: Math.sin(a) * sp }, grav: -14, life: 0.6, size: 0.25, size2: 0.1, color: 0xbfe8ff, shape: 0, alpha: 0.9 });
     }
     g.audio.splash(r / 3);
     g.enemies.inRadius(pos, r, (e, d) => {
@@ -1851,7 +1852,7 @@ export class Skills {
     for (let i = 0; i < n; i++) {
       const t = g.enemies.random(g.player.pos, 24) ?? g.enemies.nearest(g.player.pos, 26);
       if (!t) break;
-      const top = { x: t.x + (Math.random() - 0.5) * 3, y: 13 + Math.random() * 3, z: t.z + (Math.random() - 0.5) * 3 };
+      const top = { x: t.x + (rnd() - 0.5) * 3, y: 13 + rnd() * 3, z: t.z + (rnd() - 0.5) * 3 };
       const T = 0.75;
       g.projectiles.fire({ emoji: '✨', size: 0.7, pos: from, vel: { x: (top.x - from.x) / T, y: (top.y - from.y) / T, z: (top.z - from.z) / T }, r: 0.2, dmg: 0, life: T, ghost: true, onEnd: () => this.burstFirework(top, L, E) });
     }
@@ -1861,19 +1862,19 @@ export class Skills {
   private burstFirework(pos: V3, L: number, E: boolean): void {
     const g = this.g;
     const colors = [0xff5a8a, 0xffd84a, 0x6ad0ff, 0x9aff6a, 0xd06aff];
-    const c = colors[Math.floor(Math.random() * colors.length)];
+    const c = colors[Math.floor(rnd() * colors.length)];
     for (let k = 0; k < 26; k++) {
-      const a = Math.random() * Math.PI * 2;
-      const b = Math.acos(Math.random() * 2 - 1);
-      const sp = 8 + Math.random() * 4;
+      const a = rnd() * Math.PI * 2;
+      const b = Math.acos(rnd() * 2 - 1);
+      const sp = 8 + rnd() * 4;
       g.fx.spawn({ pos, vel: { x: Math.sin(b) * Math.cos(a) * sp, y: Math.cos(b) * sp, z: Math.sin(b) * Math.sin(a) * sp }, grav: -6, drag: 1.5, life: 0.9, size: 0.6, size2: 0.15, color: c, color2: 0xffffff, shape: 7, alpha: 1 });
     }
     g.audio.explode(0.35);
     const r = this.area(4 + 0.4 * L);
     const sparks = (E ? 8 : 6) + L;
     for (let k = 0; k < sparks; k++) {
-      const a = Math.random() * Math.PI * 2;
-      const d = Math.sqrt(Math.random()) * r;
+      const a = rnd() * Math.PI * 2;
+      const d = Math.sqrt(rnd()) * r;
       g.projectiles.fire({ emoji: '✨', size: 0.55, pos, vel: { x: (Math.cos(a) * d) / 1.2, y: -2, z: (Math.sin(a) * d) / 1.2 }, grav: -14, r: 0.25, dmg: 0, life: 3, ghost: true, element: 'fire', explode: { r: this.area(1.4), dmg: 9 + 4 * L, force: 4, struct: 3 } });
     }
   }
@@ -1894,8 +1895,8 @@ export class Skills {
     const T = 0.8;
     const grav = -20;
     for (let i = 0; i < n; i++) {
-      const tx = c.x + (i ? (Math.random() - 0.5) * 10 : 0);
-      const tz = c.z + (i ? (Math.random() - 0.5) * 10 : 0);
+      const tx = c.x + (i ? (rnd() - 0.5) * 10 : 0);
+      const tz = c.z + (i ? (rnd() - 0.5) * 10 : 0);
       g.projectiles.fire({
         emoji: '⏰', size: 0.9, pos: from, vel: { x: (tx - from.x) / T, y: (0.2 - from.y - 0.5 * grav * T * T) / T, z: (tz - from.z) / T }, r: 0.3, dmg: 0, life: 3, grav, spin: 6, ghost: true,
         onEnd: (pos) => this.placeAlarm(pos, L, E),
@@ -1967,7 +1968,7 @@ export class Skills {
       const c: Enemy[] = [];
       for (const e of g.enemies.list) if (e.state === 'walk' && !e.def.boss && Math.hypot(e.x - g.player.pos.x, e.z - g.player.pos.z) < 16) c.push(e);
       if (!c.length) break;
-      const first = c[Math.floor(Math.random() * c.length)];
+      const first = c[Math.floor(rnd() * c.length)];
       const group = E ? c.filter((e) => Math.hypot(e.x - first.x, e.z - first.z) < 2.4).slice(0, 4) : [first];
       any = true;
       this.trapBubble(group, L, E);
@@ -2057,7 +2058,7 @@ export class Skills {
         }
         const sp = this.sprite(E ? '🍽️' : '🤖', E ? 1.3 : 1.0);
         sp.visible = !robo;
-        st.bots.push({ sp, x, z, goal: null, think: 0, hop: Math.random() * 6, robo, yaw: 0 });
+        st.bots.push({ sp, x, z, goal: null, think: 0, hop: rnd() * 6, robo, yaw: 0 });
       }
       st.sig = sig;
     }
@@ -2239,8 +2240,8 @@ export class Skills {
     const n = 1 + Math.floor(L / 2);
     for (let i = 0; i < n; i++) {
       const t = g.enemies.random(p, 14);
-      const a = t ? Math.atan2(t.z - p.z, t.x - p.x) + (Math.random() - 0.5) * 0.6 : Math.random() * Math.PI * 2;
-      const d = 3.5 + Math.random() * 2.5;
+      const a = t ? Math.atan2(t.z - p.z, t.x - p.x) + (rnd() - 0.5) * 0.6 : rnd() * Math.PI * 2;
+      const d = 3.5 + rnd() * 2.5;
       const x = p.x + Math.cos(a) * d;
       const z = p.z + Math.sin(a) * d;
       if (this.tramps.length >= 8) this.removeTramp(this.tramps[0]);
@@ -2287,7 +2288,7 @@ export class Skills {
         if (Math.hypot(e.x - t.x, e.z - t.z) > t.r + e.radius * 0.5) continue;
         if (e.cd && (e.cd.get('tramp') ?? 0) > 0) continue;
         (e.cd ??= new Map()).set('tramp', 1.2);
-        this.hit(e, 4 + 2 * t.L, { x: (Math.random() - 0.5) * 3, y: 13 + 1.5 * t.L, z: (Math.random() - 0.5) * 3 });
+        this.hit(e, 4 + 2 * t.L, { x: (rnd() - 0.5) * 3, y: 13 + 1.5 * t.L, z: (rnd() - 0.5) * 3 });
         t.squash = 1;
         g.audio.boing();
         if (t.E) this.watchThrown(e, t.L);
@@ -2334,9 +2335,9 @@ export class Skills {
     if (dry) this.comboLog('dryice', { n });
     s.cd = this.cdOf(E ? 3 : 3.4 - 0.2 * L);
     for (let k = 0; k < 34; k++) {
-      const a = E ? Math.random() * Math.PI * 2 : g.player.yaw + (Math.random() - 0.5) * 1.1;
-      const sp = 6 + Math.random() * range;
-      g.fx.spawn({ pos: { x: p.x, y: 1, z: p.z }, vel: { x: Math.sin(a) * sp, y: Math.random() * 2, z: Math.cos(a) * sp }, drag: 2, life: 0.8, size: 0.5, size2: 1.4, color: dry ? 0xd8f4ff : 0xffffff, color2: 0xe8eef2, shape: 5, alpha: 0.85 });
+      const a = E ? rnd() * Math.PI * 2 : g.player.yaw + (rnd() - 0.5) * 1.1;
+      const sp = 6 + rnd() * range;
+      g.fx.spawn({ pos: { x: p.x, y: 1, z: p.z }, vel: { x: Math.sin(a) * sp, y: rnd() * 2, z: Math.cos(a) * sp }, drag: 2, life: 0.8, size: 0.5, size2: 1.4, color: dry ? 0xd8f4ff : 0xffffff, color2: 0xe8eef2, shape: 5, alpha: 0.85 });
     }
     g.audio.spray();
   }
@@ -2439,8 +2440,8 @@ export class Skills {
         t += dt;
         tick -= dt;
         for (let i = 0; i < 3; i++) {
-          const a = Math.random() * Math.PI * 2;
-          const d = Math.sqrt(Math.random()) * r;
+          const a = rnd() * Math.PI * 2;
+          const d = Math.sqrt(rnd()) * r;
           g.fx.spawn({ pos: { x: c.x + Math.cos(a) * d, y: 7, z: c.z + Math.sin(a) * d }, vel: { x: 0, y: -16, z: 0 }, life: 0.42, size: 0.14, size2: 0.1, color: 0xc8ff6a, shape: 0, alpha: 0.9 });
         }
         if (tick <= 0) {
@@ -2473,9 +2474,9 @@ export class Skills {
     const n = 1 + Math.floor(L / 2) + g.stats.amount;
     const vy = E ? 26 : 17 + 2 * L;
     for (let i = 0; i < n && c.length; i++) {
-      const e = c.splice(Math.floor(Math.random() * c.length), 1)[0];
+      const e = c.splice(Math.floor(rnd() * c.length), 1)[0];
       const v = e.body.linvel();
-      g.enemies.launch(e, { x: v.x * 0.3 + (Math.random() - 0.5) * 2, y: vy, z: v.z * 0.3 + (Math.random() - 0.5) * 2 });
+      g.enemies.launch(e, { x: v.x * 0.3 + (rnd() - 0.5) * 2, y: vy, z: v.z * 0.3 + (rnd() - 0.5) * 2 });
       e.t = Math.max(e.t, 2.5);
       const sp = this.sprite('🧴', 0.8);
       let t = 0;
@@ -2488,7 +2489,7 @@ export class Skills {
           peak = Math.max(peak, e.y);
           if (t < 0.7) {
             sp.position.set(e.x, e.y - e.halfH - 0.3, e.z);
-            if (Math.random() < dt * 40) g.fx.spawn({ pos: { x: e.x, y: e.y - e.halfH - 0.5, z: e.z }, vel: { x: (Math.random() - 0.5) * 2, y: -8, z: (Math.random() - 0.5) * 2 }, life: 0.4, size: 0.3, size2: 0.1, color: 0xbfe8ff, shape: 0, alpha: 0.9 });
+            if (rnd() < dt * 40) g.fx.spawn({ pos: { x: e.x, y: e.y - e.halfH - 0.5, z: e.z }, vel: { x: (rnd() - 0.5) * 2, y: -8, z: (rnd() - 0.5) * 2 }, life: 0.4, size: 0.3, size2: 0.1, color: 0xbfe8ff, shape: 0, alpha: 0.9 });
           } else sp.visible = false;
           const vy2 = e.body.linvel().y;
           if (t > 0.5 && e.y < peak - 0.5 && vy2 > -1.5) {
@@ -2548,8 +2549,8 @@ export class Skills {
     const n = 1 + Math.floor(L / 2);
     for (let i = 0; i < n; i++) {
       const t = g.enemies.random(p, 14);
-      const a = t ? Math.atan2(t.z - p.z, t.x - p.x) + (Math.random() - 0.5) * 0.7 : Math.random() * Math.PI * 2;
-      const d = 3 + Math.random() * 4;
+      const a = t ? Math.atan2(t.z - p.z, t.x - p.x) + (rnd() - 0.5) * 0.7 : rnd() * Math.PI * 2;
+      const d = 3 + rnd() * 4;
       const x = p.x + Math.cos(a) * d;
       const z = p.z + Math.sin(a) * d;
       const r = (E ? 2 : 1.2) * Math.sqrt(this.g.stats.area);
@@ -2601,7 +2602,7 @@ export class Skills {
       e.body.setGravityScale(1, true);
       e.state = 'walk';
       if (!spit) return;
-      g.enemies.launch(e, { x: (Math.random() - 0.5) * 4, y: (14 + 2 * L) * (E ? 1.6 : 1), z: (Math.random() - 0.5) * 4 });
+      g.enemies.launch(e, { x: (rnd() - 0.5) * 4, y: (14 + 2 * L) * (E ? 1.6 : 1), z: (rnd() - 0.5) * 4 });
       g.fx.dust({ x, y: gy + 0.2, z }, 1.4, 0x7a5a3a, 6);
       g.audio.boing();
     };
@@ -2787,7 +2788,7 @@ export class Skills {
     }
     // ピコピコハンマー: ときどき気絶させる
     const piko = g.ip('piko');
-    if (piko > 0 && e.alive && e.state !== 'dead' && Math.random() < 0.2 * Math.min(2, piko)) {
+    if (piko > 0 && e.alive && e.state !== 'dead' && rnd() < 0.2 * Math.min(2, piko)) {
       e.stagger = Math.max(e.stagger, e.def.boss ? 0.3 : 1.2);
       g.fx.number({ x: e.x, y: e.y + e.halfH + e.radius + 0.8, z: e.z }, '💫', 'info');
       g.audio.boing();
@@ -2797,7 +2798,7 @@ export class Skills {
     this.cur = s.ctx ?? SKILL_MAP.boomsword.dmg ?? null;
     const L = s.level;
     const E = !!s.evolved;
-    if (!E && Math.random() > 0.2 + 0.1 * L) return;
+    if (!E && rnd() > 0.2 + 0.1 * L) return;
     this.boomCd = 0.09;
     // 育つ爆発: 育った威力の 30% が乗る
     const grown = gs ? g.player.weaponBonus * 0.3 : 0;
@@ -3106,8 +3107,8 @@ export class Skills {
     const p = g.player.pos;
     const n = (2 + Math.floor(L / 2) + g.stats.amount) * (E ? 2 : 1);
     for (let i = 0; i < n && this.mines.length < 48; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = 3 + Math.random() * 7;
+      const a = rnd() * Math.PI * 2;
+      const r = 3 + rnd() * 7;
       const x = p.x + Math.cos(a) * r;
       const z = p.z + Math.sin(a) * r;
       const sp = this.sprite('🔴', 0.42);
@@ -3146,7 +3147,7 @@ export class Skills {
       for (const e of g.enemies.list) {
         if (e.state === 'dead' || Math.hypot(e.x - m.x, e.z - m.z) > r) continue;
         this.hit(e, 14 + 5 * m.L, undefined, false);
-        g.enemies.launch(e, { x: (Math.random() - 0.5) * 3, y: vy * (0.8 + Math.random() * 0.3), z: (Math.random() - 0.5) * 3 });
+        g.enemies.launch(e, { x: (rnd() - 0.5) * 3, y: vy * (0.8 + rnd() * 0.3), z: (rnd() - 0.5) * 3 });
       }
       g.fx.explosion({ x: m.x, y: m.gy + 0.3, z: m.z }, r * 0.7);
       g.fx.ring({ x: m.x, y: m.gy + 0.1, z: m.z }, 0.3, r, ZONE.ally, 0.3, 0.5);
@@ -3169,7 +3170,7 @@ export class Skills {
     const spots: V3[] = [first];
     if (E) {
       for (let k = 0; k < 2; k++) {
-        const e = g.enemies.list[Math.floor(Math.random() * g.enemies.list.length)];
+        const e = g.enemies.list[Math.floor(rnd() * g.enemies.list.length)];
         if (e && e.state !== 'dead' && Math.hypot(e.x - p.x, e.z - p.z) < 22) spots.push({ x: e.x, y: 0, z: e.z });
       }
     }
@@ -3184,17 +3185,17 @@ export class Skills {
         update: (dt) => {
           t += dt;
           if (t < next) {
-            if (Math.random() < dt * 20) g.fx.spawn({ pos: { x: sp.x + (Math.random() - 0.5) * r, y: gy + 0.1, z: sp.z + (Math.random() - 0.5) * r }, vel: { x: 0, y: 2, z: 0 }, life: 0.4, size: 0.2, size2: 0.05, color: 0x9fd8ff, shape: 0, alpha: 0.8 });
+            if (rnd() < dt * 20) g.fx.spawn({ pos: { x: sp.x + (rnd() - 0.5) * r, y: gy + 0.1, z: sp.z + (rnd() - 0.5) * r }, vel: { x: 0, y: 2, z: 0 }, life: 0.4, size: 0.2, size2: 0.05, color: 0x9fd8ff, shape: 0, alpha: 0.8 });
             return true;
           }
           for (const e of g.enemies.list) {
             if (e.state === 'dead' || Math.hypot(e.x - sp.x, e.z - sp.z) > r) continue;
             this.hit(e, 12 + 5 * L);
             g.enemies.wetIt(e, 4);
-            g.enemies.launch(e, { x: (Math.random() - 0.5) * 2, y: 14 + 1.5 * L, z: (Math.random() - 0.5) * 2 });
+            g.enemies.launch(e, { x: (rnd() - 0.5) * 2, y: 14 + 1.5 * L, z: (rnd() - 0.5) * 2 });
           }
           for (let k = 0; k < 26; k++) {
-            g.fx.spawn({ pos: { x: sp.x + (Math.random() - 0.5) * r * 0.8, y: gy + 0.2, z: sp.z + (Math.random() - 0.5) * r * 0.8 }, vel: { x: (Math.random() - 0.5) * 3, y: 12 + Math.random() * 8, z: (Math.random() - 0.5) * 3 }, life: 0.9, size: 0.5, size2: 0.9, color: 0xcfeeff, color2: 0x6fb8ff, shape: 0, alpha: 0.85 });
+            g.fx.spawn({ pos: { x: sp.x + (rnd() - 0.5) * r * 0.8, y: gy + 0.2, z: sp.z + (rnd() - 0.5) * r * 0.8 }, vel: { x: (rnd() - 0.5) * 3, y: 12 + rnd() * 8, z: (rnd() - 0.5) * 3 }, life: 0.9, size: 0.5, size2: 0.9, color: 0xcfeeff, color2: 0x6fb8ff, shape: 0, alpha: 0.85 });
           }
           g.fx.element({ x: sp.x, y: gy + 1, z: sp.z }, 'water', 1.6);
           g.audio.splash(1);
@@ -3260,7 +3261,7 @@ export class Skills {
     const n = (1 + Math.floor(L / 2) + g.stats.amount) * (E ? 2 : 1);
     const gap = 0.6 - 0.05 * L;
     for (let i = 0; i < n && c.length; i++) {
-      let host: Enemy = c.splice(Math.floor(Math.random() * c.length), 1)[0];
+      let host: Enemy = c.splice(Math.floor(rnd() * c.length), 1)[0];
       (host.cd ??= new Map()).set('brand', 99);
       const sp = this.sprite('📝', 0.55);
       let t = 0;
@@ -3341,7 +3342,7 @@ export class Skills {
     s.cd = 0.25;
     const need = 60 + 8 * L;
     const p = g.player.pos;
-    if (st.store >= need * 0.8 && Math.random() < 0.3) g.fx.sparkle({ x: p.x, y: p.y + 1.4, z: p.z }, 0xff5050, 2, 0.5);
+    if (st.store >= need * 0.8 && rnd() < 0.3) g.fx.sparkle({ x: p.x, y: p.y + 1.4, z: p.z }, 0xff5050, 2, 0.5);
     if (st.store < need) return;
     if (!g.enemies.nearest(p, 9)) return;
     const dmg = st.store * (1.5 + 0.25 * L);
@@ -3433,7 +3434,7 @@ export class Skills {
           // 三色ボールペン: 本当に撃ったとき（待ち時間が長く設定されたとき）
           if (s.cd > 0.5) g.itemFx.onSkillCast();
           // カセットテープ: ときどき、もう一度発動する（待ち時間が 0.2 秒より長く設定されたとき＝本当に撃ったとき）
-          if (echo > 0 && s.cd > 0.5 && s.id !== 'gaman' && Math.random() < 0.2 * Math.min(2, echo)) this.echoes.push({ s, t: 0.3 });
+          if (echo > 0 && s.cd > 0.5 && s.id !== 'gaman' && rnd() < 0.2 * Math.min(2, echo)) this.echoes.push({ s, t: 0.3 });
         }
       }
       for (let i = this.echoes.length - 1; i >= 0; i--) {

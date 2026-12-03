@@ -297,10 +297,19 @@ export class Hud {
       L.level = g.level;
       this.level.textContent = `Lv ${g.level}`;
     }
-    const sec = Math.floor(g.time);
-    if (L.time !== sec) {
-      L.time = sec;
-      this.timer.textContent = fmtTime(g.time);
+    if (g.mode === 'speed') {
+      // スピードアタック: スコアになる合計の時間を、0.1 秒まで出す
+      const ds = Math.floor(g.totalTime * 10);
+      if (L.time !== ds) {
+        L.time = ds;
+        this.timer.textContent = `${fmtTime(g.totalTime)}.${ds % 10}`;
+      }
+    } else {
+      const sec = Math.floor(g.time);
+      if (L.time !== sec) {
+        L.time = sec;
+        this.timer.textContent = fmtTime(g.time);
+      }
     }
     if (L.kills !== g.run.kills) {
       L.kills = g.run.kills;
@@ -371,7 +380,9 @@ export class Hud {
       this.renderStacks();
     }
     // 何面か・エンドレスのレベル
-    const lbl = g.mode === 'story' ? `${g.stageNo} / 3 面　${g.stageDef.emoji} ${g.stageDef.name}` : g.endless ? `♾️ エンドレス ${g.endlessLv > 0 ? `Lv ${g.endlessLv}` : '開始'}　計 ${fmtTime(g.totalTime)}` : `♾️ エンドレス　${g.stageDef.emoji} ${g.stageDef.name}`;
+    const lbl = g.mode === 'speed'
+      ? `⏱️ ${g.stageNo} / 3 面　${g.stageDef.emoji} ${g.stageDef.name}　進行 ${Math.min(100, Math.floor((g.progress / 600) * 100))}%${g.speedBossNote}`
+      : g.mode === 'story' ? `${g.stageNo} / 3 面　${g.stageDef.emoji} ${g.stageDef.name}` : g.endless ? `♾️ エンドレス ${g.endlessLv > 0 ? `Lv ${g.endlessLv}` : '開始'}　計 ${fmtTime(g.totalTime)}` : `♾️ エンドレス　${g.stageDef.emoji} ${g.stageDef.name}`;
     if (lbl !== this.stageShown) {
       this.stageShown = lbl;
       this.stageLbl.textContent = lbl;

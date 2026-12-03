@@ -10,6 +10,7 @@ import { createStage, Stage } from './stage';
 import { ART } from './usd/catalog';
 import { placeUsd } from './usd/place';
 import { ArtDef, ArtPose, findJoints, isWheel, jointMatrix, linkCenter, linkMatrices, makePose, stepPose, wheelRadius } from './usd/art';
+import { rnd } from '../core/rand';
 
 /** 校庭の半分の広さ（m）。この外には出られない。 */
 export const ARENA = 72;
@@ -917,7 +918,7 @@ export class WorldMap {
       const pose = makePose(a);
       const inst: ArtInst = {
         key: def.art!, def: a, pose, parts: art.sets.map((_, li) => ({ li, slot: -1, set: null })), mats: a.links.map(() => new THREE.Matrix4()),
-        center: art.center, act: 1, always: false, lastV: { x: 0, y: 0, z: 0 }, wheels: [], cd: 0, drive: 0, tick: Math.random() * 0.1, lifted: null,
+        center: art.center, act: 1, always: false, lastV: { x: 0, y: 0, z: 0 }, wheels: [], cd: 0, drive: 0, tick: rnd() * 0.1, lifted: null,
       };
       inst.parts.forEach((pt, i) => art.sets[i].add(pt));
       a.joints.forEach((_, j) => {
@@ -926,7 +927,7 @@ export class WorldMap {
       if (def.idleSpin) {
         for (const j of findJoints(a, def.idleSpin.joint)) {
           if (a.joints[j].t !== 'continuous') continue;
-          pose.target[j] = def.idleSpin.w * (0.8 + Math.random() * 0.4);
+          pose.target[j] = def.idleSpin.w * (0.8 + rnd() * 0.4);
           pose.v[j] = pose.target[j];
           inst.always = true;
         }
@@ -937,7 +938,7 @@ export class WorldMap {
     if (def.part) this.pieceCount++;
     this.props.push(p);
     if (opts.vel) body.setLinvel(opts.vel, true);
-    if (opts.spin) body.setAngvel({ x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 8, z: (Math.random() - 0.5) * 8 }, true);
+    if (opts.spin) body.setAngvel({ x: (rnd() - 0.5) * 8, y: (rnd() - 0.5) * 8, z: (rnd() - 0.5) * 8 }, true);
     if (p.hot > 0) col.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
     this.syncProp(p);
     if (opts.sleep) body.sleep();
@@ -1056,7 +1057,7 @@ export class WorldMap {
     this.g.physics.register(col, { kind: 'debris', ref: ch });
     if (impulse) {
       body.setLinvel({ x: impulse.x, y: impulse.y, z: impulse.z }, true);
-      body.setAngvel({ x: (Math.random() - 0.5) * 5, y: (Math.random() - 0.5) * 5, z: (Math.random() - 0.5) * 5 }, true);
+      body.setAngvel({ x: (rnd() - 0.5) * 5, y: (rnd() - 0.5) * 5, z: (rnd() - 0.5) * 5 }, true);
     }
     this.loose.push(ch);
     this.trimDebris();
@@ -1071,19 +1072,19 @@ export class WorldMap {
     const rot = ch.body ? ch.body.rotation() : ch.rot;
     for (let i = 0; i < n; i++) {
       if (frag.full) break;
-      const k = 0.36 + Math.random() * 0.2;
-      const half = new THREE.Vector3(Math.max(0.14, ch.half.x * k), Math.max(0.12, ch.half.y * k), Math.max(0.12, ch.half.z * (0.6 + Math.random() * 0.4)));
-      const off = new THREE.Vector3((Math.random() - 0.5) * ch.half.x * 1.2, (Math.random() - 0.5) * ch.half.y * 1.2, 0).applyQuaternion(qv.set(rot.x, rot.y, rot.z, rot.w));
+      const k = 0.36 + rnd() * 0.2;
+      const half = new THREE.Vector3(Math.max(0.14, ch.half.x * k), Math.max(0.12, ch.half.y * k), Math.max(0.12, ch.half.z * (0.6 + rnd() * 0.4)));
+      const off = new THREE.Vector3((rnd() - 0.5) * ch.half.x * 1.2, (rnd() - 0.5) * ch.half.y * 1.2, 0).applyQuaternion(qv.set(rot.x, rot.y, rot.z, rot.w));
       const f: Chunk = {
         kind: 'frag', pos: new THREE.Vector3(base.x + off.x, base.y + off.y, base.z + off.z), rot: new THREE.Quaternion(rot.x, rot.y, rot.z, rot.w), half,
         hp: 1, maxHp: 1, tough: 0, state: 'fixed', col: null, body: null, node: -1, hot: 0, age: 0, prevSpeed: 0, slot: -1, set: null,
         mass: half.x * half.y * half.z * 8 * 260, building: false,
       };
       frag.add(f);
-      this.fragColor.setHSL(0.1, 0.12, 0.62 + Math.random() * 0.18);
+      this.fragColor.setHSL(0.1, 0.12, 0.62 + rnd() * 0.18);
       frag.setColor(f, this.fragColor);
       const spread = 2.5;
-      this.makeLoose(f, { x: impulse.x * (0.5 + Math.random() * 0.7) + (Math.random() - 0.5) * spread, y: impulse.y * (0.5 + Math.random() * 0.7) + Math.random() * 3, z: impulse.z * (0.5 + Math.random() * 0.7) + (Math.random() - 0.5) * spread });
+      this.makeLoose(f, { x: impulse.x * (0.5 + rnd() * 0.7) + (rnd() - 0.5) * spread, y: impulse.y * (0.5 + rnd() * 0.7) + rnd() * 3, z: impulse.z * (0.5 + rnd() * 0.7) + (rnd() - 0.5) * spread });
     }
     g.fx.shards(ch.pos, 0xc9c0ae, 6, 7, 0.35);
     this.removeChunk(ch);
@@ -1156,7 +1157,7 @@ export class WorldMap {
     if (p.def.rocketBoom && p.def.explosive) {
       // ガスボンベ: 栓が飛んでしばらく飛び回り、最後に爆発する
       if (p.rocket <= 0 && p.fuse < 0) {
-        const a = Math.random() * Math.PI * 2;
+        const a = rnd() * Math.PI * 2;
         p.rdir = { x: Math.cos(a), y: 0.25, z: Math.sin(a) };
         p.rocket = 1.8;
         p.fuse = 1.8;
@@ -1167,7 +1168,7 @@ export class WorldMap {
         log('usd.gascyl', { id: p.def.id }, { fuse: 1.8 });
       }
     } else if (p.def.explosive) {
-      if (p.fuse < 0) p.fuse = 0.12 + Math.random() * 0.28;
+      if (p.fuse < 0) p.fuse = 0.12 + rnd() * 0.28;
     } else if (p.def.gimmick === 'hydrant') {
       // 消火栓: 壊すと水柱が噴き出す
       const t = p.body.translation();
@@ -1180,7 +1181,7 @@ export class WorldMap {
     } else if (p.def.rocket) {
       // 消火器: しばらく勝手に飛び回る
       if (p.rocket <= 0) {
-        const a = Math.random() * Math.PI * 2;
+        const a = rnd() * Math.PI * 2;
         p.rdir = { x: Math.cos(a), y: 0.18, z: Math.sin(a) };
         p.rocket = 2.6;
         p.dmgMul = Math.max(p.dmgMul, 2.5);
@@ -1194,9 +1195,9 @@ export class WorldMap {
       const t = p.body.translation();
       const at = { x: t.x, y: 0.5, z: t.z };
       for (let i = 0; i < 40; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const sp = 3 + Math.random() * 8;
-        g.fx.spawn({ pos: { x: t.x, y: t.y, z: t.z }, vel: { x: Math.cos(a) * sp, y: 2 + Math.random() * 5, z: Math.sin(a) * sp }, grav: -14, life: 1, size: 0.5, size2: 0.2, color: 0xbfe8ff, shape: 0, alpha: 0.9 });
+        const a = rnd() * Math.PI * 2;
+        const sp = 3 + rnd() * 8;
+        g.fx.spawn({ pos: { x: t.x, y: t.y, z: t.z }, vel: { x: Math.cos(a) * sp, y: 2 + rnd() * 5, z: Math.sin(a) * sp }, grav: -14, life: 1, size: 0.5, size2: 0.2, color: 0xbfe8ff, shape: 0, alpha: 0.9 });
       }
       g.fx.ring(at, 0.5, 8, ZONE.ally, 0.5);
       g.audio.splash(2.5);
@@ -1212,8 +1213,8 @@ export class WorldMap {
       const t = p.body.translation();
       const sp = p.def.spill;
       for (let i = 0; i < sp.n; i++) {
-        const a = Math.random() * Math.PI * 2;
-        this.spawnProp(sp.prop, { x: t.x + Math.cos(a) * 0.3, y: t.y + 0.3, z: t.z + Math.sin(a) * 0.3 }, 0, { vel: { x: Math.cos(a) * (3 + Math.random() * 4), y: 4 + Math.random() * 4, z: Math.sin(a) * (3 + Math.random() * 4) }, life: 10, hot: 3, dmgMul: 3, spin: true, scale: sp.scale });
+        const a = rnd() * Math.PI * 2;
+        this.spawnProp(sp.prop, { x: t.x + Math.cos(a) * 0.3, y: t.y + 0.3, z: t.z + Math.sin(a) * 0.3 }, 0, { vel: { x: Math.cos(a) * (3 + rnd() * 4), y: 4 + rnd() * 4, z: Math.sin(a) * (3 + rnd() * 4) }, life: 10, hot: 3, dmgMul: 3, spin: true, scale: sp.scale });
       }
       if (sp.coins > 0) g.pickups.dropItem('coin', { x: t.x, y: t.y, z: t.z }, sp.coins);
       g.fx.shards(t, 0xd62c28, 6, 5, 0.25);
@@ -1276,10 +1277,10 @@ export class WorldMap {
       const oy = av.y - t.y;
       const oz = av.z - t.z;
       const od = Math.hypot(ox, oy, oz) || 1;
-      const k = 2 + Math.random() * 3;
+      const k = 2 + rnd() * 3;
       const piece = this.spawnProp(this.pieceDef(a.key, li), { x: av.x, y: av.y, z: av.z }, 0, {
-        q: { x: aq.x, y: aq.y, z: aq.z, w: aq.w }, centered: true, scale: s, spin: true, life: 6 + Math.random() * 3, hot: 2.5, dmgMul: 1.4,
-        vel: { x: v.x + (ox / od) * k + dv.x * 0.6, y: v.y + (oy / od) * k * 0.5 + 2 + Math.random() * 3 + dv.y * 0.6, z: v.z + (oz / od) * k + dv.z * 0.6 },
+        q: { x: aq.x, y: aq.y, z: aq.z, w: aq.w }, centered: true, scale: s, spin: true, life: 6 + rnd() * 3, hot: 2.5, dmgMul: 1.4,
+        vel: { x: v.x + (ox / od) * k + dv.x * 0.6, y: v.y + (oy / od) * k * 0.5 + 2 + rnd() * 3 + dv.y * 0.6, z: v.z + (oz / od) * k + dv.z * 0.6 },
       });
       if (piece) n++;
     }
@@ -1365,12 +1366,12 @@ export class WorldMap {
       if (jt.t === 'continuous') {
         if (a.wheels.some((w) => w.j === j)) continue;
         if (a.always && !Number.isNaN(a.pose.target[j])) continue;
-        a.pose.v[j] += (Math.random() - 0.5) * 2 * s;
+        a.pose.v[j] += (rnd() - 0.5) * 2 * s;
         continue;
       }
       const rest = Math.min(jt.hi, Math.max(jt.lo, 0));
-      const dir = rest <= jt.lo + 1e-4 ? 1 : rest >= jt.hi - 1e-4 ? -1 : Math.random() < 0.5 ? -1 : 1;
-      a.pose.v[j] += dir * s * (0.6 + Math.random() * 0.6) * (jt.t === 'prismatic' ? 0.12 : 1);
+      const dir = rest <= jt.lo + 1e-4 ? 1 : rest >= jt.hi - 1e-4 ? -1 : rnd() < 0.5 ? -1 : 1;
+      a.pose.v[j] += dir * s * (0.6 + rnd() * 0.6) * (jt.t === 'prismatic' ? 0.12 : 1);
     }
     a.act = Math.max(a.act, 1);
   }
@@ -1561,7 +1562,7 @@ export class WorldMap {
       g.enemies.inRadius({ x: t.x + fx * reach, y: t.y, z: t.z + fz * reach }, 1.5, (e) => {
         if (a.lifted!.has(e)) return;
         a.lifted!.add(e);
-        g.enemies.launch(e, { x: fx * 4, y: 12 + Math.random() * 3, z: fz * 4 });
+        g.enemies.launch(e, { x: fx * 4, y: 12 + rnd() * 3, z: fz * 4 });
         g.enemies.damage(e, 18, 'prop', { quiet: true });
       });
       if (a.drive <= 0) {
@@ -1646,7 +1647,7 @@ export class WorldMap {
         continue;
       }
       for (let k = 0; k < 3; k++) {
-        g.fx.spawn({ pos: { x: s.x + (Math.random() - 0.5) * 0.3, y: s.y + 0.5, z: s.z + (Math.random() - 0.5) * 0.3 }, vel: { x: (Math.random() - 0.5) * 2.5, y: 13 + Math.random() * 5, z: (Math.random() - 0.5) * 2.5 }, grav: -16, life: 1.3, size: 0.45, size2: 0.25, color: 0xbfe8ff, shape: 0, alpha: 0.85 });
+        g.fx.spawn({ pos: { x: s.x + (rnd() - 0.5) * 0.3, y: s.y + 0.5, z: s.z + (rnd() - 0.5) * 0.3 }, vel: { x: (rnd() - 0.5) * 2.5, y: 13 + rnd() * 5, z: (rnd() - 0.5) * 2.5 }, grav: -16, life: 1.3, size: 0.45, size2: 0.25, color: 0xbfe8ff, shape: 0, alpha: 0.85 });
       }
       s.tick -= dt;
       if (s.tick > 0) continue;
@@ -1655,7 +1656,7 @@ export class WorldMap {
       g.enemies.inRadius(at, 5, (e, d) => {
         g.enemies.wetIt(e, 8);
         if (d < 2.2 && e.state === 'walk') {
-          g.enemies.launch(e, { x: (Math.random() - 0.5) * 3, y: 15 + Math.random() * 4, z: (Math.random() - 0.5) * 3 });
+          g.enemies.launch(e, { x: (rnd() - 0.5) * 3, y: 15 + rnd() * 4, z: (rnd() - 0.5) * 3 });
           s.launched++;
         }
       });
@@ -1721,7 +1722,7 @@ export class WorldMap {
             const ch = this.nodeChunk[i];
             if (ch.state !== 'fixed') continue;
             this.detach(ch);
-            this.makeLoose(ch, { x: (Math.random() - 0.5) * 0.6, y: -0.5, z: (Math.random() - 0.5) * 0.6 });
+            this.makeLoose(ch, { x: (rnd() - 0.5) * 0.6, y: -0.5, z: (rnd() - 0.5) * 0.6 });
             cx += ch.pos.x; cy += ch.pos.y; cz += ch.pos.z;
             n++;
           }
@@ -1788,16 +1789,16 @@ export class WorldMap {
         p.rocket -= dt;
         const m = p.mass;
         // 向きを少しずつ変えながら、押し続ける
-        const turn = (Math.random() - 0.5) * 6 * dt;
+        const turn = (rnd() - 0.5) * 6 * dt;
         const c = Math.cos(turn);
         const s = Math.sin(turn);
         p.rdir = { x: p.rdir.x * c - p.rdir.z * s, y: p.rdir.y, z: p.rdir.x * s + p.rdir.z * c };
         b.applyImpulse({ x: p.rdir.x * m * 30 * dt, y: p.rdir.y * m * 30 * dt + m * 6 * dt, z: p.rdir.z * m * 30 * dt }, true);
         b.setAngvel({ x: 0, y: 9, z: 0 }, true);
         this.heat(p, 0.4);
-        if (Math.random() < dt * 40) {
+        if (rnd() < dt * 40) {
           const t = b.translation();
-          g.fx.spawn({ pos: { x: t.x, y: t.y, z: t.z }, vel: { x: -p.rdir.x * 6 + (Math.random() - 0.5) * 2, y: (Math.random() - 0.3) * 2, z: -p.rdir.z * 6 + (Math.random() - 0.5) * 2 }, drag: 2, life: 0.7, size: 0.4, size2: 1.3, color: 0xffffff, color2: 0xe8eef2, shape: 5, alpha: 0.85 });
+          g.fx.spawn({ pos: { x: t.x, y: t.y, z: t.z }, vel: { x: -p.rdir.x * 6 + (rnd() - 0.5) * 2, y: (rnd() - 0.3) * 2, z: -p.rdir.z * 6 + (rnd() - 0.5) * 2 }, drag: 2, life: 0.7, size: 0.4, size2: 1.3, color: 0xffffff, color2: 0xe8eef2, shape: 5, alpha: 0.85 });
         }
       }
       if (p.life !== Infinity) {

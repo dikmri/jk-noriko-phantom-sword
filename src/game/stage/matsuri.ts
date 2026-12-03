@@ -9,6 +9,7 @@ import type { Game } from '../game';
 import { ARENA, WorldMap } from '../world';
 import type { Stage } from './index';
 import { gravel, shrineWall, sidewalk, water } from './textures';
+import { rnd } from '../../core/rand';
 
 const YAGURA = { x: 0, z: 6 };
 const POOLS: [number, number, number, number][] = [[-22, -12, 3.2, 1.6], [22, 18, 3.2, 1.6]];
@@ -90,7 +91,7 @@ export function matsuri(g: Game, w: WorldMap): Stage {
         for (let f = 0; f < 6; f++) {
           const fish = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 4), new THREE.MeshBasicMaterial({ color: 0xff6a2a }));
           fish.scale.set(1.6, 0.6, 0.8);
-          fish.position.set(px + (Math.random() - 0.5) * hx * 1.6, 0.25, pz + (Math.random() - 0.5) * hz * 1.6);
+          fish.position.set(px + (rnd() - 0.5) * hx * 1.6, 0.25, pz + (rnd() - 0.5) * hz * 1.6);
           w.root.add(fish);
         }
       }
@@ -148,7 +149,7 @@ export function matsuri(g: Game, w: WorldMap): Stage {
       odoriT -= dt;
       if (odoriT <= 0 && odori <= 0) {
         odori = 4.5;
-        odoriT = 34 + Math.random() * 6;
+        odoriT = 34 + rnd() * 6;
         g.hud.toast('盆踊りの時間です！ 敵が踊り出した！', 'praise');
         log('matsuri.odori', {}, { time: Math.round(g.time) });
       }
@@ -163,14 +164,14 @@ export function matsuri(g: Game, w: WorldMap): Stage {
           if (e.def.boss) return;
           e.stagger = Math.max(e.stagger, 0.15);
           e.stopShake = 0.1;
-          if (Math.random() < dt * 2) g.fx.sparkle({ x: e.x, y: e.y + 1, z: e.z }, 0xffd0f0, 1, 0.3);
+          if (rnd() < dt * 2) g.fx.sparkle({ x: e.x, y: e.y + 1, z: e.z }, 0xffd0f0, 1, 0.3);
         });
       }
       // ---- 花火大会: 拝殿の奥から打ち上がり、ノリコのまわりに火の粉が降る（赤い円に入ると熱い）
       showT -= dt;
       if (showT <= 0 && show <= 0) {
         show = 7;
-        showT = 40 + Math.random() * 8;
+        showT = 40 + rnd() * 8;
         g.hud.toast('花火大会が始まった！ 赤い円の火の粉に注意！', 'warn');
         log('matsuri.hanabi', {}, { time: Math.round(g.time) });
       }
@@ -180,20 +181,20 @@ export function matsuri(g: Game, w: WorldMap): Stage {
         if (sparkT <= 0) {
           sparkT = 0.45;
           const colors = [0xff5a8a, 0xffd84a, 0x6ad0ff, 0x9aff6a];
-          const sky = { x: (Math.random() - 0.5) * 40, y: 26 + Math.random() * 8, z: 50 + Math.random() * 10 };
-          const c = colors[Math.floor(Math.random() * colors.length)];
+          const sky = { x: (rnd() - 0.5) * 40, y: 26 + rnd() * 8, z: 50 + rnd() * 10 };
+          const c = colors[Math.floor(rnd() * colors.length)];
           for (let i = 0; i < 30; i++) {
-            const a = Math.random() * Math.PI * 2;
-            const b = Math.acos(Math.random() * 2 - 1);
-            const sp = 9 + Math.random() * 3;
+            const a = rnd() * Math.PI * 2;
+            const b = Math.acos(rnd() * 2 - 1);
+            const sp = 9 + rnd() * 3;
             g.fx.spawn({ pos: sky, vel: { x: Math.sin(b) * Math.cos(a) * sp, y: Math.cos(b) * sp, z: Math.sin(b) * Math.sin(a) * sp }, grav: -5, drag: 1.2, life: 1.2, size: 0.9, size2: 0.2, color: c, color2: 0xffffff, shape: 7, alpha: 1 });
           }
           g.audio.explode(0.3);
           const p = g.player.pos;
           for (let k = 0; k < 2; k++) {
-            const near = k === 0 && Math.random() < 0.4;
-            const a = Math.random() * Math.PI * 2;
-            const r = near ? Math.random() * 2 : 3 + Math.random() * 11;
+            const near = k === 0 && rnd() < 0.4;
+            const a = rnd() * Math.PI * 2;
+            const r = near ? rnd() * 2 : 3 + rnd() * 11;
             g.enemies.shell(sky, { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }, 1.3, 2, 2.4, 22, '花火の火の粉', { emoji: '✨', element: 'fire' });
           }
         }

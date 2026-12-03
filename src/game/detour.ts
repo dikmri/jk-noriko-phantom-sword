@@ -8,6 +8,7 @@ import { ZONE } from './fx';
 import type { Game } from './game';
 import { detourScore, screenBearing } from './rules';
 import { ARENA } from './world';
+import { rnd } from '../core/rand';
 
 /**
  * 寄り道: マップのあちこちに、行くと得をする目的地を出す（その場でぐるぐる回るだけより、動き回った方が得になるように）。
@@ -112,7 +113,7 @@ export class Detours {
     else if (d.kind === 'hold') {
       const inside = dist < HOLD_R && Math.abs(p.y - d.gy) < 3;
       d.hold = inside ? d.hold + dt : Math.max(0, d.hold - dt * 0.5);
-      if (inside && Math.random() < dt * 8) g.fx.sparkle({ x: p.x, y: p.y + 1, z: p.z }, 0x5ad8ff, 2, 0.8);
+      if (inside && rnd() < dt * 8) g.fx.sparkle({ x: p.x, y: p.y + 1, z: p.z }, 0x5ad8ff, 2, 0.8);
       done = d.hold >= HOLD_T;
     } else if (d.kind === 'bounty') {
       done = !!d.target && (!d.target.alive || d.target.state === 'dead');
@@ -196,8 +197,8 @@ export class Detours {
     let best: { x: number; z: number } | null = null;
     let bestS = -Infinity;
     for (let i = 0; i < 48; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = 26 + Math.random() * 36;
+      const a = rnd() * Math.PI * 2;
+      const r = 26 + rnd() * 36;
       const x = p.x + Math.cos(a) * r;
       const z = p.z + Math.sin(a) * r;
       if (Math.abs(x) > ARENA - 8 || Math.abs(z) > ARENA - 8) continue;
@@ -235,7 +236,7 @@ export class Detours {
       return;
     }
     const kinds = (['chest', 'hold', 'bounty', 'stars'] as Kind[]).filter((k) => k !== this.lastKind);
-    const kind = this.count === 0 ? 'chest' : kinds[Math.floor(Math.random() * kinds.length)];
+    const kind = this.count === 0 ? 'chest' : kinds[Math.floor(rnd() * kinds.length)];
     const k = KIND[kind];
     const gy = g.world.groundY(spot.x, spot.z);
     const group = new THREE.Group();
@@ -259,8 +260,8 @@ export class Detours {
     if (kind === 'stars') {
       for (let i = 0; i < 5; i++) {
         for (let tries = 0; tries < 8; tries++) {
-          const a = Math.random() * Math.PI * 2;
-          const r = i === 0 ? 0 : 4 + Math.random() * 9;
+          const a = rnd() * Math.PI * 2;
+          const r = i === 0 ? 0 : 4 + rnd() * 9;
           const x = spot.x + Math.cos(a) * r;
           const z = spot.z + Math.sin(a) * r;
           if (Math.abs(x) > ARENA - 3 || Math.abs(z) > ARENA - 3 || !g.world.spawnOk(x, z)) continue;
@@ -288,9 +289,9 @@ export class Detours {
   private spawnBounty(x: number, z: number): Enemy | null {
     const g = this.g;
     const pool = g.stageNo >= 3 ? ['vending_e', 'polar', 'ninja'] : g.stageNo === 2 ? ['vending_e', 'bear', 'polar'] : ['bear', 'shield', 'polar'];
-    const id = pool[Math.floor(Math.random() * pool.length)];
+    const id = pool[Math.floor(rnd() * pool.length)];
     const kinds: EliteKind[] = ['tough', 'swift', 'bomb'];
-    const ek = kinds[Math.floor(Math.random() * kinds.length)];
+    const ek = kinds[Math.floor(rnd() * kinds.length)];
     const e = g.enemies.spawn(id, x, z, undefined, ek);
     if (!e) return null;
     e.hp = e.maxHp = e.maxHp * 4;
@@ -335,7 +336,7 @@ export class Detours {
       delete d.target.w.anchorZ;
     }
     this.cur = null;
-    this.nextT = 14 + Math.random() * 10;
+    this.nextT = 14 + rnd() * 10;
   }
 
   // ---------------------------------------------------------------- 避難訓練
@@ -379,8 +380,8 @@ export class Detours {
     if (dr.mark <= 0) {
       dr.mark = 0.35;
       for (let i = 0; i < 3; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const rr = Math.sqrt(Math.random()) * dr.r;
+        const a = rnd() * Math.PI * 2;
+        const rr = Math.sqrt(rnd()) * dr.r;
         g.fx.dust({ x: dr.x + Math.cos(a) * rr, y: dr.gy + 0.3, z: dr.z + Math.sin(a) * rr }, 1.2, 0xff8a6a, 1);
       }
     }

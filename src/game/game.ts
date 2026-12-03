@@ -1,13 +1,13 @@
 import { Assets } from '../core/assets';
 import { AudioSys } from '../core/audio';
 import { Engine } from '../core/engine';
-import { Input } from '../core/input';
+import type { GameInput } from '../net/frameInput';
 import { Owner, Physics } from '../core/physics';
 import { SaveData, unlockedWeapons, writeSave } from '../core/save';
 import { V3 } from '../core/vec';
 import { log } from '../log';
 import { Motion } from '../motion/motion';
-import { DIFFICULTIES, DmgKind, ENDLESS_FINALS, ENDLESS_MIX, ITEM_MAP, ITEM_SLOTS, SkillDmg, DifficultyDef, DifficultyId, eliteChance, EliteKind, ENEMIES, GameMode, RuleDef, RuleEffect, ruleEffect, RULES, SKILL_MAP, StageDef, StageId, STAGES, Stats, STORY_STAGES, TierDef, TIERS, TUNE, WaveDef, WAVES, WeaponDef, xpForLevel } from './defs';
+import { DIFFICULTIES, DmgKind, SPEED, speedBossReady, speedProgressCap, ENDLESS_FINALS, ENDLESS_MIX, ITEM_MAP, ITEM_SLOTS, SkillDmg, DifficultyDef, DifficultyId, eliteChance, EliteKind, ENEMIES, GameMode, RuleDef, RuleEffect, ruleEffect, RULES, SKILL_MAP, StageDef, StageId, STAGES, Stats, STORY_STAGES, TierDef, TIERS, TUNE, WaveDef, WAVES, WeaponDef, xpForLevel } from './defs';
 import { Enemy, EnemyManager } from './enemies';
 import { Fx, ZONE } from './fx';
 import { Hud, StackInfo } from './hud';
@@ -19,6 +19,7 @@ import { CarrySkill, Skills } from './skills';
 import { ItemFx } from './itemFx';
 import { Detours } from './detour';
 import { Chunk, Prop, WorldMap } from './world';
+import { rnd } from '../core/rand';
 
 export interface RunStats {
   kills: number;
@@ -67,6 +68,11 @@ export interface GameOpts {
   mode: GameMode;
   /** 前の面から引き継ぐもの（1 面目は無し） */
   carry?: Carry | null;
+  /**
+   * ランキング用（スピードアタックとリプレイ）。同じ種と同じ入力から必ず同じ結果になるように遊ぶ:
+   * デバッグの操作を使えず、セーブに書かない（購買部の強化は、呼ぶ側で 0 にしたセーブを渡す）。
+   */
+  ranked?: boolean;
 }
 
 /** 3 面通しで、次の面へ引き継ぐもの。 */
@@ -128,7 +134,7 @@ export interface GameHooks {
 
 export interface GameDeps {
   engine: Engine;
-  input: Input;
+  input: GameInput;
   audio: AudioSys;
   assets: Assets;
   save: SaveData;
@@ -150,7 +156,7 @@ export interface ExplodeOpts {
 
 export class Game {
   engine: Engine;
-  input: Input;
+  input: GameInput;
   audio: AudioSys;
   assets: Assets;
   save: SaveData;
@@ -185,6 +191,12 @@ export class Game {
   detours!: Detours;
   /** 前の面から引き継いだもの */
   private carry: Carry | null;
+  /** ランキング用の遊び（デバッグの操作なし・セーブに書かない） */
+  readonly ranked: boolean;
+  /** スピードアタック: 倒した敵の分だけ進む時計（ボスと敵の出方・強さはこれで決まる） */
+  progress = 0;
+  /** true の間は画面を描かない（リプレイの早送り・検証） */
+  skipRender = false;
   /** 面の時間（ボスや敵の出方はこれで決まる）。全部の面の合計は totalTime */
   time = 0;
   state: 'playing' | 'levelup' | 'paused' | 'over' | 'clear' = 'playing';
@@ -199,6 +211,9 @@ export class Game {
   private swingSeq = 0;
   private spawnT = 1.2;
   private bossIdx = 0;
+  /** 最後にボスが出た時刻と、最後にボスを倒した時刻（ゲーム内の時間。スピードアタックの次のボスの判断に使う） */
+  private bossSpawnAt = -Infinity;
+  private bossDeadAt = -Infinity;
   private calm = 0;
   private pendingLevels = 0;
   private rerolls: number;
@@ -264,10 +279,11 @@ export class Game {
     this.motion = opts.motion;
     this.mode = opts.mode;
     this.carry = opts.carry ?? null;
-    this.stageNo = opts.mode === 'story' ? Math.min(STORY_STAGES, this.carry?.stageNo ?? 1) : 1;
+    this.stageNo = opts.mode !== 'endless' ? Math.min(STORY_STAGES, this.carry?.stageNo ?? 1) : 1;
     this.tier = TIERS[this.stageNo - 1];
     this.rerolls = 1 + d.save.shop.reroll;
-    this.debug.on = new URLSearchParams(location.search).has('debug');
+    this.ranked = !!opts.ranked;
+    this.debug.on = !this.ranked && new URLSearchParams(location.search).has('debug');
   }
 
   static async create(d: GameDeps, opts: GameOpts): Promise<Game> {
@@ -289,7 +305,7 @@ export class Game {
     if (g.carry) g.restoreCarry(g.carry);
     g.playMusic('stage');
     log('game.start', { stage: g.stageDef.id, difficulty: g.diff.id, weapon: opts.weapon.id, motion: opts.motion.id, motionName: opts.motion.name, keys: opts.motion.keys.length, rule: g.ruleDef.id, seed: opts.seed, mode: g.mode, stageNo: g.stageNo }, { maxHp: g.stats.maxHp, rerolls: g.rerolls, level: g.level, carried: !!g.carry });
-    const no = g.mode === 'story' ? `${g.stageNo} 面　` : '♾️ エンドレス　';
+    const no = g.mode === 'story' ? `${g.stageNo} 面　` : g.mode === 'speed' ? `⏱️ スピードアタック ${g.stageNo} 面　` : '♾️ エンドレス　';
     g.hud.toast(`${no}${g.stageDef.emoji} ${g.stageDef.name}${g.diff.id !== 'normal' ? `（${g.diff.name}）` : ''}`, 'gold');
     if (g.stageNo > 1) g.hud.toast('敵が強くなった！ 新しい敵も出る', 'warn');
     else if (g.ruleDef.id !== 'normal') g.hud.toast(`本日の校則: ${g.ruleDef.name}`, 'warn');
@@ -323,6 +339,38 @@ export class Game {
     log('game.carry', { stageNo: c.stageNo, visited: c.visited }, { level: c.level, actives: c.actives.map((a) => `${a.id}:${a.level}${a.evolved ? '*' : ''}`), items: c.items, time: Math.round(c.time), xpBank: Math.round(c.xpBank), pending: c.pendingLevels, chests: c.chests });
   }
 
+  /**
+   * 敵の出方・ボスの出る時刻・敵の強さを決める時計。
+   * スピードアタックは倒した敵の分だけ進む（倒せないと進まない）。ほかのモードはゲーム内の時間。
+   */
+  get clock(): number {
+    return this.mode === 'speed' ? this.progress : this.time;
+  }
+
+  /** 次のボスを出す時か。スピードアタックは、ボスを倒してから出す（ボス戦が長引いたら、援軍として出す）。 */
+  private bossDue(ev: TierDef['bosses'][number]): boolean {
+    if (this.mode !== 'speed') return this.clock >= ev.at;
+    return speedBossReady({ clock: this.clock, at: ev.at, alive: this.enemies.bosses.length, count: ev.ids.length, sinceSpawn: this.time - this.bossSpawnAt, sinceKill: this.time - this.bossDeadAt });
+  }
+
+  /** スピードアタックで、ボス戦が長引いて次のボスが来るまでの秒数（来る予定が無いときは null）。 */
+  get speedReinforceIn(): number | null {
+    if (this.mode !== 'speed' || this.bossIdx >= this.tier.bosses.length) return null;
+    const ev = this.tier.bosses[this.bossIdx];
+    const alive = this.enemies.bosses.length;
+    if (alive === 0 || this.clock < ev.at || alive + ev.ids.length > SPEED.maxBosses) return null;
+    return Math.max(0, SPEED.overdue - (this.time - this.bossSpawnAt));
+  }
+
+  /** スピードアタックの進行の表示に続ける、ボス戦の様子。 */
+  get speedBossNote(): string {
+    if (!this.enemies.bosses.length) return '';
+    const r = this.speedReinforceIn;
+    if (r !== null) return `（ボス戦・次のボスまで ${Math.ceil(r)} 秒）`;
+    const ev = this.tier.bosses[this.bossIdx];
+    return ev && this.clock >= ev.at ? '（ボス戦・倒すと先へ進む）' : '（ボス戦）';
+  }
+
   /** 全部の面の時間の合計（結果と記録に使う）。 */
   get totalTime(): number {
     return (this.carry?.time ?? 0) + this.time;
@@ -349,7 +397,7 @@ export class Game {
     const before = Math.round(this.weaponPower);
     this.weaponLv++;
     // 成績表: ときどき 2 段上がる
-    if (this.ip('seiseki') > 0 && Math.random() < 0.25 * Math.min(2, this.ip('seiseki'))) {
+    if (this.ip('seiseki') > 0 && rnd() < 0.25 * Math.min(2, this.ip('seiseki'))) {
       this.weaponLv++;
       this.hud.toast('📈 成績表のおかげで、もう 1 段鍛えた！', 'praise');
     }
@@ -599,6 +647,11 @@ export class Game {
   // ---------------------------------------------------------------- 敵を倒したとき
   onEnemyKilled(e: Enemy, chain: boolean): void {
     this.run.kills++;
+    if (this.mode === 'speed') {
+      // 倒した分だけ進む。ただし、まだ出ていないボスの時刻の手前で止める（ボスを倒さないと先へ進まない）
+      this.progress = speedProgressCap(this.progress + (e.def.boss ? SPEED.boss : e.def.xp * (e.elite ? SPEED.elite : 1) * SPEED.credit), this.tier.bosses, this.bossIdx);
+    }
+    if (e.def.boss) this.bossDeadAt = this.time;
     this.itemsOnKill(e, chain);
     // トマトジュース: 12 体ごとに回復
     if (this.stats.killHeal > 0 && this.run.kills % 12 === 0) this.player.heal(this.stats.killHeal);
@@ -618,10 +671,10 @@ export class Game {
         this.player.emote('smug', 1.2);
       }
     }
-    const xp = e.def.xp * this.rule.xp;
+    const xp = e.def.xp * this.rule.xp * (this.mode === 'speed' ? SPEED.xp : 1);
     if (e.def.boss) {
       this.run.bossKills++;
-      for (let i = 0; i < 12; i++) this.pickups.dropXp({ x: pos.x + (Math.random() - 0.5) * 3, y: pos.y, z: pos.z + (Math.random() - 0.5) * 3 }, xp / 12);
+      for (let i = 0; i < 12; i++) this.pickups.dropXp({ x: pos.x + (rnd() - 0.5) * 3, y: pos.y, z: pos.z + (rnd() - 0.5) * 3 }, xp / 12);
       this.pickups.dropItem('chest', pos);
       this.pickups.dropItem('coin', { x: pos.x + 1, y: pos.y, z: pos.z }, Math.round(e.def.coin * this.rule.coins));
       this.hud.toast(`${e.def.name}を倒した！`, 'gold');
@@ -633,14 +686,14 @@ export class Game {
     } else if (e.elite) {
       // エリート: 経験値 4 倍、コイン、ときどき回復
       this.eliteKills++;
-      for (let i = 0; i < 4; i++) this.pickups.dropXp({ x: pos.x + (Math.random() - 0.5) * 1.5, y: pos.y, z: pos.z + (Math.random() - 0.5) * 1.5 }, xp);
+      for (let i = 0; i < 4; i++) this.pickups.dropXp({ x: pos.x + (rnd() - 0.5) * 1.5, y: pos.y, z: pos.z + (rnd() - 0.5) * 1.5 }, xp);
       this.pickups.dropItem('coin', { x: pos.x + 0.6, y: pos.y, z: pos.z }, Math.max(2, Math.round(2 * this.rule.coins)));
-      if (Math.random() < 0.25 * this.rule.heals) this.pickups.dropItem('heart', { x: pos.x - 0.6, y: pos.y, z: pos.z });
+      if (rnd() < 0.25 * this.rule.heals) this.pickups.dropItem('heart', { x: pos.x - 0.6, y: pos.y, z: pos.z });
       this.fx.sparkle(pos, 0xffe14d, 10, 1);
     } else {
       this.pickups.dropXp(pos, xp);
       const luck = 1 + this.stats.luck;
-      const r = Math.random();
+      const r = rnd();
       if (e.def.coin > 0 || r < 0.035 * this.rule.coins) this.pickups.dropItem('coin', pos, Math.max(1, Math.round(Math.max(1, e.def.coin) * this.rule.coins)));
       else if (r < 0.035 + 0.017 * luck * this.rule.heals) this.pickups.dropItem('heart', pos);
       else if (r > 0.9975) this.pickups.dropItem('magnet', pos);
@@ -739,12 +792,12 @@ export class Game {
         let n = 0;
         for (const e of this.enemies.list) {
           if (e.state === 'dead' || Math.hypot(e.x - c.x, e.z - c.z) > 3.6) continue;
-          this.enemies.launch(e, { x: (Math.random() - 0.5) * 3, y: 11 + 2 * se, z: (Math.random() - 0.5) * 3 });
+          this.enemies.launch(e, { x: (rnd() - 0.5) * 3, y: 11 + 2 * se, z: (rnd() - 0.5) * 3 });
           n++;
         }
         const gy = this.world.groundY(c.x, c.z);
         this.fx.ring({ x: c.x, y: gy + 0.1, z: c.z }, 0.6, 3.6, ZONE.ally, 0.5, 0.7);
-        for (let i = 0; i < 14; i++) this.fx.dust({ x: c.x + (Math.random() - 0.5) * 3, y: gy + Math.random() * 4, z: c.z + (Math.random() - 0.5) * 3 }, 1, 0xd8e8f0, 1);
+        for (let i = 0; i < 14; i++) this.fx.dust({ x: c.x + (rnd() - 0.5) * 3, y: gy + rnd() * 4, z: c.z + (rnd() - 0.5) * 3 }, 1, 0xd8e8f0, 1);
         this.audio.whoosh();
         log('item.sensu', { n }, { time: Math.round(this.time) });
       } else T.sensu = 1;
@@ -898,8 +951,8 @@ export class Game {
       while (this.pendingLevels > 0 && !this.disposed) {
         // 5 レベルごとは、アイテムを選ぶ回（新しいアイテムか、持っているアイテムの★上げ。どちらも無ければスキル）
         const shownLevel = this.level - this.pendingLevels + 1;
-        const itemTurn = isItemLevel(shownLevel) && rollItemChoices(this.items, this.itemLv, Math.random, 1).length > 0;
-        const roll = (n: number): Choice[] => (itemTurn ? rollItemChoices(this.items, this.itemLv, Math.random, n) : rollChoices(this.choiceState(), Math.random, n));
+        const itemTurn = isItemLevel(shownLevel) && rollItemChoices(this.items, this.itemLv, rnd, 1).length > 0;
+        const roll = (n: number): Choice[] => (itemTurn ? rollItemChoices(this.items, this.itemLv, rnd, n) : rollChoices(this.choiceState(), rnd, n));
         // 職員室の合鍵で 1 枚、運が高いとさらに 1 枚増える
         let choices = roll(this.itemFx.choiceN());
         log('levelup.open', { level: this.level, pending: this.pendingLevels }, { choices: choices.map((c) => `${c.kind}:${c.id}`) });
@@ -923,7 +976,7 @@ export class Game {
           if (ans.banish && this.banishes > 0 && ans.banish.kind === 'new') {
             this.banishes--;
             this.banished.push(ans.banish.id);
-            choices = rollChoices(this.choiceState(), Math.random, choices.length);
+            choices = rollChoices(this.choiceState(), rnd, choices.length);
             log('levelup.banish', { id: ans.banish.id, left: this.banishes });
             continue;
           }
@@ -982,19 +1035,19 @@ export class Game {
       while (this.chestQueue > 0 && !this.disposed) {
         this.chestQueue--;
         const kind = this.chestKinds.shift() ?? 'boss';
-        const r = Math.random() - this.stats.luck * 0.3;
+        const r = rnd() - this.stats.luck * 0.3;
         const n = kind === 'item' ? 0 : kind === 'small' ? (r < 0.35 ? 2 : 1) : r < 0.12 ? 5 : r < 0.45 ? 3 : 1;
         const got: Choice[] = [];
         for (let i = 0; i < n; i++) {
           const pool = choicePool(this.choiceState()).filter((p) => p.choice.kind !== 'new');
           if (!pool.length) break;
           const evo = pool.find((p) => p.choice.kind === 'evolve');
-          const pick = evo ? evo.choice : pool[Math.floor(Math.random() * pool.length)].choice;
+          const pick = evo ? evo.choice : pool[Math.floor(rnd() * pool.length)].choice;
           if (pick.kind === 'weapon') this.trainWeapon();
           else this.skills.apply(pick);
           got.push(pick);
         }
-        const coins = (kind === 'boss' ? 15 : 8) + Math.floor(Math.random() * 20);
+        const coins = (kind === 'boss' ? 15 : 8) + Math.floor(rnd() * 20);
         this.run.coins += coins;
         this.audio.evolve();
         log('chest.open', { count: n, kind }, { got: got.map((c) => `${c.kind}:${c.id}`), coins });
@@ -1003,7 +1056,7 @@ export class Game {
           this.input.menuCursor(true);
           await shown;
         }
-        const choices = kind === 'small' ? [] : rollItemChoices(this.items, this.itemLv, Math.random, 3);
+        const choices = kind === 'small' ? [] : rollItemChoices(this.items, this.itemLv, rnd, 3);
         const offer = choices.map((c) => `${c.kind}:${c.id}`);
         if (choices.length && !this.disposed) {
           let ans: LevelUpAnswer = { pick: choices[0] };
@@ -1052,14 +1105,14 @@ export class Game {
   // ---------------------------------------------------------------- 出現
   /** エリートにするかどうかと、その種類。 */
   private rollElite(): EliteKind | null {
-    if (Math.random() >= eliteChance(this.time, this.diff.elite) + this.foe.elite) return null;
-    const r = Math.random();
+    if (rnd() >= eliteChance(this.clock, this.diff.elite) + this.foe.elite) return null;
+    const r = rnd();
     return r < 0.4 ? 'tough' : r < 0.75 ? 'swift' : 'bomb';
   }
 
   private pickEnemy(mix: [string, number][]): string {
     const total = mix.reduce((a, m) => a + m[1], 0);
-    let r = Math.random() * total;
+    let r = rnd() * total;
     for (const [id, w] of mix) {
       r -= w;
       if (r <= 0) return id;
@@ -1077,31 +1130,32 @@ export class Game {
     if (this.calm > 0) this.calm -= dt;
     const waves = this.tier.waves;
     let wave = waves[0];
-    for (const w of waves) if (this.time >= w.from) wave = w;
+    for (const w of waves) if (this.clock >= w.from) wave = w;
     if (this.endless) wave = this.endlessWave();
     this.spawnT -= dt;
     if (this.spawnT <= 0 && this.calm <= 0) {
-      const spawnMul = this.rule.spawn * this.diff.spawn * this.foe.spawn;
+      const spawnMul = this.rule.spawn * this.diff.spawn * this.foe.spawn * (this.mode === 'speed' ? SPEED.spawn : 1);
       this.spawnT = wave.interval / Math.max(0.5, Math.sqrt(spawnMul));
       const cap = Math.min(TUNE.maxEnemies, wave.cap * spawnMul);
       if (this.enemies.living < cap) {
-        const n = Math.round((wave.batch[0] + Math.random() * (wave.batch[1] - wave.batch[0])) * Math.sqrt(spawnMul));
+        const n = Math.round((wave.batch[0] + rnd() * (wave.batch[1] - wave.batch[0])) * Math.sqrt(spawnMul));
         const first = this.enemies.spawnAround(this.pickEnemy(wave.mix), 24, 34, this.rollElite());
         if (first) {
           for (let i = 1; i < n; i++) {
             const id = this.pickEnemy(wave.mix);
-            const a = Math.random() * Math.PI * 2;
-            const x = first.x + Math.cos(a) * (1 + Math.random() * 2.5);
-            const z = first.z + Math.sin(a) * (1 + Math.random() * 2.5);
+            const a = rnd() * Math.PI * 2;
+            const x = first.x + Math.cos(a) * (1 + rnd() * 2.5);
+            const z = first.z + Math.sin(a) * (1 + rnd() * 2.5);
             if (this.world.spawnOk(x, z)) this.enemies.spawn(id, x, z, undefined, this.rollElite());
           }
         }
       }
     }
     const bosses = this.tier.bosses;
-    if (this.bossIdx < bosses.length && this.time >= bosses[this.bossIdx].at) {
+    if (this.bossIdx < bosses.length && this.bossDue(bosses[this.bossIdx])) {
       const ev = bosses[this.bossIdx++];
-      for (const id of ev.ids) this.enemies.spawnAround(id, 26, 30);
+      this.bossSpawnAt = this.time;
+      for (const id of ev.ids) this.spawnBoss(id, 26, 30);
       this.hud.toast(ev.text, 'warn');
       this.audio.boss();
       this.fx.flash('dark');
@@ -1110,7 +1164,7 @@ export class Game {
     }
     const bossAlive = this.enemies.bosses.length > 0;
     // 曲: ボスがいればボスの曲（ラスボスは専用）。8 分を過ぎたら終盤の曲（あれば）。エンドレスは専用の曲
-    const scene = this.endless ? 'endless' : bossAlive ? (this.finalBoss ? 'final' : 'boss') : this.time >= 480 ? 'late' : 'stage';
+    const scene = this.endless ? 'endless' : bossAlive ? (this.finalBoss ? 'final' : 'boss') : this.clock >= 480 ? 'late' : 'stage';
     if (scene !== this.musicState) this.playMusic(scene);
     if (this.endless) {
       this.endlessDirector(dt);
@@ -1120,7 +1174,7 @@ export class Game {
       // 三巨頭が倒れたら、合体したラスボスが現れる
       this.finalBoss = true;
       const id = this.tier.final;
-      this.enemies.spawnAround(id, 18, 24);
+      this.spawnBoss(id, 18, 24);
       this.hud.toast(this.tier.finalText, 'warn');
       this.audio.boss();
       this.fx.flash('dark');
@@ -1131,12 +1185,34 @@ export class Game {
     }
   }
 
+  /**
+   * ボスを出す。まわりに置ける場所が見つからないとき（狭い面や、建物に囲まれたとき）は、範囲を広げて探し直し、
+   * それでも無ければ面の空いている場所に置く。出せないまま飛ばすと、ボスを戦わずに先へ進めてしまうため。
+   */
+  private spawnBoss(id: string, minR: number, maxR: number): Enemy | null {
+    const first = this.enemies.spawnAround(id, minR, maxR);
+    if (first) return first;
+    for (let i = 0; i < 5; i++) {
+      const e = this.enemies.spawnAround(id, 6, 44);
+      if (e) {
+        log('boss.spawn.retry', { id, minR, maxR }, { tries: i + 1, x: Math.round(e.x), z: Math.round(e.z) });
+        return e;
+      }
+    }
+    const p = this.player.pos;
+    const s = this.world.pickSpot(4, 40, 2, p.x, p.z);
+    const e = this.enemies.spawn(id, s.x, s.z);
+    log('boss.spawn.fallback', { id, minR, maxR }, { x: Math.round(s.x), z: Math.round(s.z), ok: !!e, enemies: this.enemies.count });
+    return e;
+  }
+
   /** ラスボスを倒した。3 面通しなら次の面へ（3 面なら全部クリア）。エンドレスなら終わらずに続く。 */
   private stageCleared(): void {
     const s = this.save;
     s.stats.clears++;
     if (this.diff.id !== 'normal') s.stats.hardClears++;
-    writeSave(s);
+    // ランキング用の遊びでは、渡されたセーブは写し。手元のセーブには書かない
+    if (!this.ranked) writeSave(s);
     this.fx.flash('gold');
     this.player.emote('happy', 5);
     log('game.clear', { mode: this.mode, stageNo: this.stageNo }, { time: Math.round(this.time), total: Math.round(this.totalTime), level: this.level, kills: this.run.kills });
@@ -1166,7 +1242,7 @@ export class Game {
     this.endlessT = 70;
     const lv = ++this.endlessLv;
     const plan = endlessPlan(lv);
-    const boss = this.enemies.spawnAround(plan.final, 18, 24);
+    const boss = this.spawnBoss(plan.final, 18, 24);
     if (boss) {
       boss.title = `${boss.def.name}・改 Lv${lv}`;
       boss.armor += 8 * lv;
@@ -1175,9 +1251,9 @@ export class Game {
     const others = Object.keys(ENEMIES).filter((k) => ENEMIES[k].boss && !ENDLESS_FINALS.includes(k));
     const extra: string[] = [];
     for (let i = 0; i < plan.extra; i++) {
-      const id = others[Math.floor(Math.random() * others.length)];
+      const id = others[Math.floor(rnd() * others.length)];
       extra.push(id);
-      this.enemies.spawnAround(id, 22, 30);
+      this.spawnBoss(id, 22, 30);
     }
     this.hud.toast(`♾️ エンドレス Lv${lv}　${boss?.title ?? ENEMIES[plan.final].name}が来た！`, 'warn');
     this.audio.boss();
@@ -1230,7 +1306,7 @@ export class Game {
     const destruction = ((this.carry?.destruction ?? 0) + this.world.destruction) / this.stageNo;
     const stagesCleared = this.stageNo - 1 + (clear ? 1 : 0) + (this.endless ? 1 : 0);
     const total = this.totalTime;
-    const coinsEarned = Math.round((this.run.coins + Math.floor(this.run.kills / 15) + this.level * 2 + 150 * stagesCleared + 20 * this.endlessLv + Math.floor(destruction)) * this.diff.coins * this.stats.coinMul);
+    const coinsEarned = this.ranked ? 0 : Math.round((this.run.coins + Math.floor(this.run.kills / 15) + this.level * 2 + 150 * stagesCleared + 20 * this.endlessLv + Math.floor(destruction)) * this.diff.coins * this.stats.coinMul);
     s.coins += coinsEarned;
     s.stats.runs++;
     s.stats.bestTime = Math.max(s.stats.bestTime, Math.floor(total));
@@ -1240,13 +1316,14 @@ export class Game {
       s.stats.endlessBest = Math.max(s.stats.endlessBest, Math.floor(total));
       s.stats.endlessLv = Math.max(s.stats.endlessLv, this.endlessLv);
     }
-    if (clear && this.mode === 'story' && this.stageNo >= STORY_STAGES) s.stats.storyClears++;
+    if (clear && this.mode !== 'endless' && this.stageNo >= STORY_STAGES) s.stats.storyClears++;
     s.stats.totalKills += this.run.kills;
     s.stats.bossKills += this.run.bossKills;
     s.stats.chainKills += this.run.chainKills;
     s.stats.maxLevel = Math.max(s.stats.maxLevel, this.level);
     s.stats.maxDestruction = Math.max(s.stats.maxDestruction, Math.floor(destruction));
-    writeSave(s);
+    // ランキング用の遊びでは、渡されたセーブは写し。手元のセーブには書かない
+    if (!this.ranked) writeSave(s);
     const newWeapons = unlockedWeapons(s).filter((w) => !before.includes(w.id));
     const skills = [
       ...this.skills.actives.map((a) => {
@@ -1278,7 +1355,7 @@ export class Game {
     if (i.hit('KeyT')) this.time += 60;
     if (i.hit('KeyB')) {
       const ids = Object.keys(ENEMIES).filter((k) => ENEMIES[k].boss);
-      this.enemies.spawnAround(ids[Math.floor(Math.random() * ids.length)], 14, 18);
+      this.enemies.spawnAround(ids[Math.floor(rnd() * ids.length)], 14, 18);
     }
     if (i.hit('KeyK')) for (const e of this.enemies.list.slice()) this.enemies.damage(e, 99999, 'skill', { quiet: true });
     if (i.hit('KeyN')) for (let k = 0; k < 30; k++) this.enemies.spawnAround(this.pickEnemy(WAVES[4].mix), 8, 16);
@@ -1301,7 +1378,8 @@ export class Game {
     if (this.disposed) return;
     const inp = this.input;
     real = Math.min(real, 0.05);
-    this.debugKeys();
+    // ランキング用の遊びでは、デバッグの操作（F2 など）を受け付けない
+    if (!this.ranked) this.debugKeys();
     let dt = 0;
     if (this.state === 'playing' || this.state === 'over' || this.state === 'clear') {
       if (this.stopT > 0) this.stopT -= real;
@@ -1352,7 +1430,7 @@ export class Game {
         this.overT -= real;
         if (this.overT <= 0) {
           const clear = this.state === 'clear';
-          if (clear && this.mode === 'story' && this.stageNo < STORY_STAGES) {
+          if (clear && this.mode !== 'endless' && this.stageNo < STORY_STAGES) {
             // 次の面へ: 育てたものをまとめて渡す。
             // 画面固定は外さない（外すと OS のカーソルが前回クリックした位置に現れ、見失いやすい）。メニュー用のカーソルで選ぶ
             this.state = 'paused';
@@ -1380,8 +1458,11 @@ export class Game {
     this.enemies.render();
     this.player.render(real);
     this.fx.update(dt, real);
-    this.hud.update(real);
-    this.engine.render();
+    // 早送り・検証では描かない（描くかどうかは、ゲームの計算に影響しない）
+    if (!this.skipRender) {
+      this.hud.update(real);
+      this.engine.render();
+    }
   }
 
   dispose(): void {

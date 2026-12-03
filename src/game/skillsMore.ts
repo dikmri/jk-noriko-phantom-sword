@@ -9,6 +9,7 @@ import { omikujiDraw, planeScale, planeStun } from './rules';
 import type { SkillInst, Skills } from './skills';
 import { G, groups, RAPIER } from '../core/physics';
 import { PROPS, type Prop } from './world';
+import { rnd } from '../core/rand';
 
 type Handler = (s: SkillInst, dt: number) => void;
 
@@ -97,7 +98,7 @@ export class MoreSkills {
         if (!cur) return false;
         const to = { x: cur.x, y: cur.y + 0.5, z: cur.z };
         g.fx.bolt(from, to, E ? 0xff6a6a : 0xbfe6ff, 0.3, 0.05, 0.12);
-        ghost.position.set(to.x + (Math.random() - 0.5) * 0.8, to.y + 0.7, to.z + (Math.random() - 0.5) * 0.8);
+        ghost.position.set(to.x + (rnd() - 0.5) * 0.8, to.y + 0.7, to.z + (rnd() - 0.5) * 0.8);
         const dx = to.x - from.x;
         const dz = to.z - from.z;
         const d = Math.hypot(dx, dz) || 1;
@@ -211,7 +212,7 @@ export class MoreSkills {
           const weak = e.hp < e.maxHp * 0.3;
           if (k.hit(e, dmg * (weak ? 2 : 1))) kills++;
           else e.stagger = Math.max(e.stagger, stun * (e.def.boss ? 0.3 : 1));
-          if (Math.random() < 0.3) g.fx.sparkle({ x: e.x, y: e.y + 0.8, z: e.z }, 0xff4a4a, 3, 0.4);
+          if (rnd() < 0.3) g.fx.sparkle({ x: e.x, y: e.y + 0.8, z: e.z }, 0xff4a4a, 3, 0.4);
         }
         g.fx.flash('gold');
         g.audio.ring();
@@ -259,7 +260,7 @@ export class MoreSkills {
           if (t < 0) return true;
           if (t < 0.5) {
             // 予告の赤い線
-            if (Math.random() < dt * 30) g.fx.bolt(from, to, 0xff3030, 0.05, 0, 0.06);
+            if (rnd() < dt * 30) g.fx.bolt(from, to, 0xff3030, 0.05, 0, 0.06);
             return true;
           }
           if (fired) return false;
@@ -293,14 +294,14 @@ export class MoreSkills {
       return;
     }
     s.cd = k.cdOf(6 - 0.3 * L);
-    const r = omikujiDraw(Math.random(), g.stats.luck, E);
+    const r = omikujiDraw(rnd(), g.stats.luck, E);
     g.fx.number({ x: p.x, y: p.y + 2.4, z: p.z }, OMIKUJI_TEXT[r], r === 'kyo' ? 'hurt' : 'info');
     if (r === 'daikichi') {
       // 雷の雨
       const near = g.enemies.list.filter((e) => e.state !== 'dead' && Math.hypot(e.x - p.x, e.z - p.z) < 18);
       for (let i = 0; i < 8 && near.length; i++) {
-        const e = near.splice(Math.floor(Math.random() * near.length), 1)[0];
-        g.fx.bolt({ x: e.x + (Math.random() - 0.5) * 2, y: e.y + 12, z: e.z }, { x: e.x, y: e.y, z: e.z }, 0xffe14d, 0.5, 1, 0.22);
+        const e = near.splice(Math.floor(rnd() * near.length), 1)[0];
+        g.fx.bolt({ x: e.x + (rnd() - 0.5) * 2, y: e.y + 12, z: e.z }, { x: e.x, y: e.y, z: e.z }, 0xffe14d, 0.5, 1, 0.22);
         k.hit(e, 40 + 10 * L);
         if (e.alive && e.state !== 'dead') e.stagger = Math.max(e.stagger, e.def.boss ? 0.15 : 0.5);
       }
@@ -339,7 +340,7 @@ export class MoreSkills {
     if (Math.hypot(e.x - p.x, e.z - p.z) > 15 || this.papers >= 10) return;
     const L = s.level;
     const E = !!s.evolved;
-    if (!E && Math.random() > 0.3 + 0.05 * L) return;
+    if (!E && rnd() > 0.3 + 0.05 * L) return;
     const n = (E ? 2 : 1 + (L >= 4 ? 1 : 0)) + Math.floor(g.stats.amount / 2);
     const keep = k.cur;
     k.cur = s.ctx ?? SKILL_MAP.purinto.dmg ?? null;
@@ -357,7 +358,7 @@ export class MoreSkills {
           emoji: E ? '💯' : '📄', size: 0.6, pos: { x: e.x, y: e.y + 0.8, z: e.z }, vel: { x: (dx / d) * 6, y: 7, z: (dz / d) * 6 }, r: 0.45, dmg: 8 + 4 * L, life: 1.8, homing: 9, target: t, knock: 2, spin: 8,
           onHit: (h) => {
             g.enemies.bleedIt(h, 3, 3 + L);
-            if (E && Math.random() < 0.5) g.explode({ x: h.x, y: h.y + 0.4, z: h.z }, 1.6, 10 + 3 * L, { source: 'skill', small: true, quietFx: true, force: 5, struct: 2 });
+            if (E && rnd() < 0.5) g.explode({ x: h.x, y: h.y + 0.4, z: h.z }, 1.6, 10 + 3 * L, { source: 'skill', small: true, quietFx: true, force: 5, struct: 2 });
           },
         });
       }
@@ -499,15 +500,15 @@ export class MoreSkills {
     s.cd = k.cdOf(7 - 0.4 * L);
     const n = 2 + Math.floor(L / 2) + g.stats.amount;
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = 2.5 + Math.random() * 3;
+      const a = rnd() * Math.PI * 2;
+      const r = 2.5 + rnd() * 3;
       const x = p.x + Math.cos(a) * r;
       const z = p.z + Math.sin(a) * r;
       const gy = g.world.groundY(x, z);
       const sp = k.sprite('🎁', 0.8);
       sp.position.set(x, gy + 0.4, z);
       // 本物の形のびっくり箱（14cm と小さいので 4 倍にする）。物理では動かさず、何にも当たらない
-      const prop = PROPS.u_jackbox ? g.world.spawnProp('u_jackbox', { x, y: gy, z }, Math.random() * Math.PI * 2, { scale: 4 }) : null;
+      const prop = PROPS.u_jackbox ? g.world.spawnProp('u_jackbox', { x, y: gy, z }, rnd() * Math.PI * 2, { scale: 4 }) : null;
       if (prop) {
         prop.body.setBodyType(RAPIER.RigidBodyType.Fixed, true);
         prop.rooted = true;

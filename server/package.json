@@ -1,0 +1,15 @@
+{
+  "name": "jknoriko-ranking",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8799 --ip 127.0.0.1",
+    "deploy": "bun build src/index.ts --outfile pages/dist/_worker.js --target browser --format esm && cd pages && wrangler pages deploy --project-name noriran --branch main --commit-dirty=true",
+    "db:init:local": "wrangler d1 execute jknoriko-ranking --local --file=schema.sql",
+    "db:init:remote": "wrangler d1 execute jknoriko-ranking --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "4"
+  }
+}

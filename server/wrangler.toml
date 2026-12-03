@@ -1,0 +1,16 @@
+# 手元で動かすための設定（bun run dev）。本番は pages/wrangler.toml（https://noriran.pages.dev）。
+# ここで wrangler deploy はしない（アカウント名の入った workers.dev の URL になるため）。
+name = "jknoriko-ranking"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# ランキングを使ってよいページ（ブラウザの CORS）
+ALLOWED_ORIGINS = "https://dikmri.github.io,http://localhost:5183,http://127.0.0.1:5183"
+# 手元で動かすときだけ 1 にする（版 "dev" を受け付ける）
+ALLOW_DEV = "1"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jknoriko-ranking"
+database_id = "4dc83f66-663f-4e8f-b85e-e01dd4b6356a"
