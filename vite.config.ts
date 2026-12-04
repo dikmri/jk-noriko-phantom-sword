@@ -61,5 +61,16 @@ export default defineConfig(({ command }) => ({
   // runtime/（モデルの元データ・Python の環境・Whisper のモデル）・ビルド・ログは見張らない
   server: { port: 5183, strictPort: false, host: '127.0.0.1', watch: { ignored: ['**/runtime/**', '**/build/**', '**/logs/**'] } },
   preview: { port: 5184, host: '127.0.0.1' },
-  build: { outDir: 'build', target: 'es2022', chunkSizeWarningLimit: 4000 },
+  build: {
+    outDir: 'build',
+    target: 'es2022',
+    chunkSizeWarningLimit: 4000,
+    // 入口は 2 つ: ゲーム（index.html）と、スキル相性図（tools/skillmap/ に出る）
+    rolldownOptions: {
+      input: {
+        main: path.join(projectRoot, 'index.html'),
+        skillmap: path.join(projectRoot, 'tools', 'skillmap', 'index.html'),
+      },
+    },
+  },
 }));
