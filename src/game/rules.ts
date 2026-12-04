@@ -42,12 +42,12 @@ export interface HitResult {
 
 /**
  * 武器が当たったときのダメージ・吹き飛ばす力・ヒットストップ。roll は 0..1 の乱数。
- * bonusDamage は武器の威力への上乗せ（「棒、育つ」で増えた分）。
+ * 棒で叩いたダメージは AD × 100%（ad を省くと、武器の威力 + 追加の AD）。威力・振りの速さ・会心は掛かる。
  */
-export function weaponHit(weapon: WeaponDef, stats: Stats, speed: number, roll: number, dealtMul = 1, bonusDamage = 0): HitResult {
+export function weaponHit(weapon: WeaponDef, stats: Stats, speed: number, roll: number, dealtMul = 1, ad = adOf(weapon.damage, stats)): HitResult {
   const f = speedFactor(speed, weapon.refSpeed);
   const crit = roll < stats.crit;
-  const damage = (weapon.damage + bonusDamage + stats.ad) * stats.power * stats.weaponMul * f * (crit ? stats.critDmg : 1) * dealtMul;
+  const damage = ad * stats.power * f * (crit ? stats.critDmg : 1) * dealtMul;
   const impulse = weapon.mass * stats.weaponMass * Math.max(speed, weapon.refSpeed * 0.5) * TUNE.knockScale * stats.knockback * (crit ? 1.4 : 1);
   const hitStop = Math.min(TUNE.hitStopMax, TUNE.hitStopBase + damage * TUNE.hitStopPerDamage + (crit ? 0.025 : 0));
   return { damage, crit, impulse, hitStop };
@@ -81,7 +81,15 @@ export const BREAK_AMT_MAX = BREAK_KIND_MAX.amt;
  */
 export const PASSIVE_UNLIMITED: ReadonlySet<string> = new Set(['kintore', 'kyushoku', 'hoken', 'taisougi', 'udetate', 'mahou', 'tomato', 'gabyou', 'hizageri', 'yofukashi', 'bankuruwase', 'naishin', 'hayaoki', 'zekkouchou', 'kakemochi', 'anki', 'asaren']);
 
-/** 棒を鍛えた段階 lv による、棒の威力の倍率（1 段で +10%、上限なし）と、振る速さの倍率（1 段で +1.5%、+30% まで）。 */
+/**
+ * AD（物理攻撃力）=（武器の AD + 強化とアイテムの AD）× AD の倍率。棒で叩いたダメージは AD × 100%。
+ * weaponAd は武器の威力に「棒、育つ」の分を足し、「棒を鍛える」の倍率を掛けたもの（game.ts の weaponPower）。
+ */
+export function adOf(weaponAd: number, s: Pick<Stats, 'ad' | 'adMul'>): number {
+  return (weaponAd + s.ad) * s.adMul;
+}
+
+/** 棒を鍛えた段階 lv による、武器の AD の倍率（1 段で +10%、上限なし）と、振る速さの倍率（1 段で +1.5%、+30% まで）。 */
 export function weaponTrain(lv: number): { dmg: number; swing: number } {
   const n = Math.max(0, lv);
   return { dmg: 1 + 0.1 * n, swing: 1 + Math.min(0.3, 0.015 * n) };
@@ -112,7 +120,7 @@ export function baseStats(): Stats {
     weaponMass: 1, dashCooldown: 1, dashBump: 0, killHeal: 0, thorns: 0,
     ad: 0, ap: 0, armorPen: 0, magicPen: 0, physDef: 0, magicDef: 0, critDmg: 2, impactMul: 1, imp: 0, impMul: 1, dotMul: 1, slamMul: 1, lifesteal: 0, envResist: 0, coinMul: 1,
     skillMul: 1, apMul: 1, projSpeed: 1, projKnock: 1, bigMul: 1, momentum: 0, overkill: 0,
-    dashCharges: 1, dashSpeed: 1, xpHeal: 0, fullHp: 0, weaponMul: 1,
+    dashCharges: 1, dashSpeed: 1, xpHeal: 0, fullHp: 0, adMul: 1,
   };
 }
 
@@ -164,9 +172,9 @@ export function computeStats(passives: Owned[], shop: ShopLevels, items: readonl
   s.xpHeal = 0.3 * lv('hayaoki');
   s.fullHp = 0.08 * lv('zekkouchou');
   s.skillMul *= 1 + 0.08 * lv('anki');
-  s.weaponMul *= 1 + 0.1 * lv('asaren');
+  s.adMul *= 1 + 0.08 * lv('asaren');
   // アイテム: 割合のものは掛け算、そのほかは足し算。★と「部活の掛け持ち」で数値が増える（短所は増えない）
-  const MUL = new Set(['cooldown', 'area', 'moveSpeed', 'weaponMass', 'knockback', 'impactMul', 'impMul', 'dotMul', 'slamMul', 'coinMul', 'power', 'damageTaken', 'skillMul', 'apMul', 'attackSpeed', 'weaponMul', 'xpGain']);
+  const MUL = new Set(['cooldown', 'area', 'moveSpeed', 'weaponMass', 'knockback', 'impactMul', 'impMul', 'dotMul', 'slamMul', 'coinMul', 'power', 'damageTaken', 'skillMul', 'apMul', 'attackSpeed', 'adMul', 'xpGain']);
   const boost = 1 + 0.06 * lv('kakemochi');
   const add = (k: keyof Stats, v: number) => {
     if (MUL.has(k)) s[k] *= 1 + v;

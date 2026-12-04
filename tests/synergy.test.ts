@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { COMBOS, SKILL_MAP, SKILLS, STAT_LINKS, WEAPONS } from '../src/game/defs';
-import { baseStats, growGain, weaponHit } from '../src/game/rules';
+import { adOf, baseStats, growGain, weaponHit } from '../src/game/rules';
 import { linksWithOwned, synergyLinks } from '../src/game/synergy';
 
 const ids = (links: { other: string }[]) => links.map((l) => l.other);
@@ -70,11 +70,11 @@ describe('棒、育つ', () => {
     expect(growGain(5, true, false)).toBe(3);
     expect(growGain(5, true, true)).toBe(9);
   });
-  test('上乗せした威力は、武器のダメージにそのまま足される', () => {
+  test('上乗せした分は AD に足され、棒のダメージは AD × 100%', () => {
     const stick = WEAPONS[0];
     const s = baseStats();
     const base = weaponHit(stick, s, stick.refSpeed, 1);
-    const grown = weaponHit(stick, s, stick.refSpeed, 1, 1, 30);
+    const grown = weaponHit(stick, s, stick.refSpeed, 1, 1, adOf(stick.damage + 30, s));
     expect(grown.damage).toBeCloseTo(base.damage * ((stick.damage + 30) / stick.damage), 5);
   });
   test('置き勉しない主義（武器の重さ）で吹き飛ばしが増え、ダメージは変わらない', () => {

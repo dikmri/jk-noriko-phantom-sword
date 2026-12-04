@@ -74,7 +74,7 @@ export function sweepWeapon(g: Game, prev: WeaponPose, cur: WeaponPose, dt: numb
     // 先端に近いほど速い（先で当てると強い）
     const along = clamp(((e.x - cur.hand.x) * cur.dir.x + (e.y - cur.hand.y) * cur.dir.y + (e.z - cur.hand.z) * cur.dir.z) / Math.max(0.1, len), 0, 1);
     const local = eff * (0.45 + 0.55 * along);
-    const res = weaponHit(w, st, local, rnd(), ctx.dmgMul, g.weaponPower - w.damage);
+    const res = weaponHit(w, st, local, rnd(), ctx.dmgMul, g.ad);
     // 吹き飛ぶ向き: 武器の動いた向きを主に、プレイヤーから離れる向きを少し足す
     const od = Math.hypot(e.x - g.player.pos.x, e.z - g.player.pos.z) || 1;
     let kx = vdx * 0.78 + ((e.x - g.player.pos.x) / od) * 0.36;
@@ -123,7 +123,7 @@ export function sweepWeapon(g: Game, prev: WeaponPose, cur: WeaponPose, dt: numb
         const t = p.body.translation();
         // シーソーは当たった所を押す（片側を叩くと反対側が跳ね上がる）。ほかの物は中心を押す
         const at = p.def.id === 'seesaw' ? { x: cur.tip.x, y: t.y, z: cur.tip.z } : { x: t.x, y: t.y + p.half.y * 0.3, z: t.z };
-        g.world.hitProp(p, g.weaponPower * st.power * ctx.dmgMul, { x: vdx * k, y: ky * k, z: vdz * k }, at);
+        g.world.hitProp(p, g.ad * st.power * ctx.dmgMul, { x: vdx * k, y: ky * k, z: vdz * k }, at);
         g.fx.hitMark(cur.tip, 0.3);
         g.audio.thud(clamp(base / 30, 0.2, 1));
         stop = Math.max(stop, 0.02);

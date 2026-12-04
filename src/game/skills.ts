@@ -277,7 +277,7 @@ export class Skills {
       const L = s.level;
       if (s.id === 'grow' && g.player.weaponBonus > 0) {
         const b = Math.round(g.player.weaponBonus);
-        out.push({ key: 'a:grow', badge: `+${b}`, text: `${def.emoji} ${def.name}　武器の威力 +${b}（${g.weaponDef.damage} → ${g.weaponDef.damage + b}）` });
+        out.push({ key: 'a:grow', badge: `+${b}`, text: `${def.emoji} ${def.name}　AD +${b}（武器の AD ${g.weaponDef.damage} → ${g.weaponDef.damage + b}）` });
       } else if (s.id === 'gaman') {
         const need = 60 + 8 * L;
         const store = Math.min(need, s.st.store ?? 0);
@@ -2749,8 +2749,8 @@ export class Skills {
     const w = g.player.weapon;
     g.projectiles.fire({
       emoji: E ? '🌌' : '🌙', size: E ? 5 : 1.5 + 0.2 * L, pos: { x: from.x + f.x, y: from.y, z: from.z + f.z }, vel: { x: f.x * 21, y: 0, z: f.z * 21 },
-      // 威力は武器の威力（「棒、育つ」で増えた分を含む）で決まる
-      r: E ? 2.3 : 0.7 + 0.1 * L, dmg: g.weaponPower * (E ? 1.5 : 0.5 + 0.1 * L), life: E ? 1.6 : 0.9, pierce: E ? 99 : 2 + L, knock: 5, ghost: E, struct: E ? 0 : 4, carve: E ? 45 : 0,
+      // 威力は AD（「棒、育つ」で増えた分を含む）で決まる
+      r: E ? 2.3 : 0.7 + 0.1 * L, dmg: g.ad * (E ? 1.5 : 0.5 + 0.1 * L), life: E ? 1.6 : 0.9, pierce: E ? 99 : 2 + L, knock: 5, ghost: E, struct: E ? 0 : 4, carve: E ? 45 : 0,
     });
     if (g.player.weaponBonus > 0) this.comboLog('growslash', { bonus: g.player.weaponBonus });
     void pose;
@@ -2770,7 +2770,7 @@ export class Skills {
       if (clone) this.comboLog('growclone', { bonus: after });
       if (Math.floor(after / 50) > Math.floor(before / 50)) {
         const p = g.player.pos;
-        g.fx.number({ x: p.x, y: p.y + 2.3, z: p.z }, `🌱 武器の威力 +${after}`, 'heal');
+        g.fx.number({ x: p.x, y: p.y + 2.3, z: p.z }, `🌱 AD +${after}`, 'heal');
         g.fx.sparkle({ x: p.x, y: p.y + 1.2, z: p.z }, 0x8fe05a, 10, 0.8);
         log('skill.grow', { gain: after - before }, { bonus: after, weapon: g.player.weapon.damage + after });
       }

@@ -14,7 +14,7 @@ import { Hud, StackInfo } from './hud';
 import { Pickups } from './pickups';
 import { Player } from './player';
 import { Projectiles } from './projectiles';
-import { IMPACT, applyChoice, Choice, choicePool, computeStats, endlessPlan, foeScale, isItemLevel, ITEM_MAX_LV, itemPow, makeRng, starText, Owned, rollChoices, rollItemChoices, screenBearing, skillScale, weaponTrain } from './rules';
+import { IMPACT, adOf, applyChoice, Choice, choicePool, computeStats, endlessPlan, foeScale, isItemLevel, ITEM_MAX_LV, itemPow, makeRng, starText, Owned, rollChoices, rollItemChoices, screenBearing, skillScale, weaponTrain } from './rules';
 import { CarrySkill, Skills } from './skills';
 import { ItemFx } from './itemFx';
 import { Detours } from './detour';
@@ -382,19 +382,19 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- 攻撃力・アイテム
-  /** 棒の威力: 武器の威力 + 「棒、育つ」で増えた分。「棒を鍛える」で割合が増える */
+  /** 武器の AD: 武器の威力 + 「棒、育つ」で増えた分。「棒を鍛える」で割合が増える（AD の土台） */
   get weaponPower(): number {
     return (this.weaponDef.damage + (this.player?.weaponBonus ?? 0)) * weaponTrain(this.weaponLv).dmg;
   }
 
-  /** AD（物理攻撃力）: 棒の威力 + 強化とアイテムの分 */
+  /** AD（物理攻撃力）: (武器の AD + 強化とアイテムの分) × AD の倍率。棒で叩いたダメージは AD × 100% */
   get ad(): number {
-    return this.weaponPower + this.stats.ad;
+    return adOf(this.weaponPower, this.stats);
   }
 
   /** 棒を鍛える（レベルアップ・宝箱で選ぶ。上限なし）。 */
   trainWeapon(): void {
-    const before = Math.round(this.weaponPower);
+    const before = Math.round(this.ad);
     this.weaponLv++;
     // 成績表: ときどき 2 段上がる
     if (this.ip('seiseki') > 0 && rnd() < 0.25 * Math.min(2, this.ip('seiseki'))) {
@@ -402,8 +402,8 @@ export class Game {
       this.hud.toast('📈 成績表のおかげで、もう 1 段鍛えた！', 'praise');
     }
     this.recomputeStats();
-    this.hud.toast(`🔨 棒を鍛えた！ Lv ${this.weaponLv}　棒の威力 ${before} → ${Math.round(this.weaponPower)}`, 'gold');
-    log('weapon.train', { lv: this.weaponLv }, { power: Math.round(this.weaponPower), swing: Math.round(weaponTrain(this.weaponLv).swing * 100) / 100 });
+    this.hud.toast(`🔨 棒を鍛えた！ Lv ${this.weaponLv}　AD ${before} → ${Math.round(this.ad)}`, 'gold');
+    log('weapon.train', { lv: this.weaponLv }, { ad: Math.round(this.ad), weaponAd: Math.round(this.weaponPower), swing: Math.round(weaponTrain(this.weaponLv).swing * 100) / 100 });
   }
 
   /** AP（魔法攻撃力） */
@@ -891,8 +891,7 @@ export class Game {
     const s = this.stats;
     const pct = (v: number) => `${Math.round(v * 100)}%`;
     return [
-      ['🗡️ 棒の威力（鍛えた段階）', `${Math.round(this.weaponPower)}（Lv ${this.weaponLv}）`],
-      ['⚔️ AD（物理攻撃力）', `${Math.round(this.ad)}`],
+      ['⚔️ AD（物理攻撃力。棒のダメージ = AD）', `${Math.round(this.ad)}（武器 ${Math.round(this.weaponPower)}${this.weaponLv > 0 ? `・鍛えた Lv ${this.weaponLv}` : ''}${this.stats.adMul !== 1 ? `・×${this.stats.adMul.toFixed(2)}` : ''}）`],
       ['🔮 AP（魔法攻撃力）', `${Math.round(this.ap)}`],
       ['🧱 衝撃力（物理演算の攻撃力）', `${Math.round(this.imp)}（衝撃ダメージ +${Math.round(this.imp)}%）`],
       ['💪 威力', `×${s.power.toFixed(2)}`],

@@ -6,7 +6,7 @@
  */
 import { COMBOS, DMG_KINDS, enemyHpScale, ITEM_MAP, ITEM_SLOTS, ITEMS, SHOP, SKILL_MAP, SKILLS, STAT_LINKS, WEAPONS } from '../../src/game/defs';
 import type { DmgKind, ItemDef, ShopLevels, SkillDef, SkillTag, Stats } from '../../src/game/defs';
-import { computeStats, IMPACT, impactScale, itemPow, skillScale, weaponTrain } from '../../src/game/rules';
+import { adOf, computeStats, IMPACT, impactScale, itemPow, skillScale, weaponTrain } from '../../src/game/rules';
 import type { Owned } from '../../src/game/rules';
 import { itemLinks, itemsForSkill, synergyLinks } from '../../src/game/synergy';
 import { log } from '../../src/log';
@@ -34,7 +34,7 @@ const PAS_IDS = ['kintore', 'udetate', 'mahou', 'hizageri', 'atsuzoko', 'omoi', 
 /** ダメージに関わるアイテムの能力値。どれかを持つアイテムと、てこの原理・爆風実験を一覧に出す */
 const IMP_KEYS = ['imp', 'impMul', 'impactMul', 'slamMul', 'knockback', 'weaponMass'];
 const AP_KEYS = ['ap', 'apMul', 'magicPen'];
-const AD_KEYS = ['ad', 'armorPen', 'weaponMul'];
+const AD_KEYS = ['ad', 'armorPen', 'adMul'];
 const ALL_KEYS = ['power', 'skillMul', 'crit', 'critDmg'];
 const SHARE_ITEMS = ['teko', 'bakufuu'];
 
@@ -129,7 +129,7 @@ let cfg = loadCfg();
 // ====================================================================== 計算
 interface Calc {
   st: Stats;
-  /** 棒の威力（武器 × 鍛えた段階） */
+  /** 武器の AD（武器の威力 × 鍛えた段階） */
   wp: number;
   ad: number;
   ap: number;
@@ -155,7 +155,7 @@ function calc(c: Cfg): Calc {
   const st = computeStats(owned, shopLevels(c.shopMax), c.items, itemLv);
   const w = WEAPONS.find((x) => x.id === c.weapon) ?? WEAPONS[0];
   const wp = w.damage * weaponTrain(c.weaponLv).dmg;
-  const ad = wp + st.ad;
+  const ad = adOf(wp, st);
   const ap = st.ap;
   // アイテムの効果の強さ（game.ts の ip と同じ: ★と部活の掛け持ち）
   const ip = (id: string) => (c.items.includes(id) ? itemPow(c.star) * (1 + 0.06 * (c.pas.kakemochi ?? 0)) : 0);
@@ -177,10 +177,11 @@ function calc(c: Cfg): Calc {
     critF: 1 + Math.min(1, st.crit) * (st.critDmg - 1),
     parts: {
       ad: [
-        [`${w.emoji} ${w.name}の威力`, w.damage],
+        [`${w.emoji} ${w.name}の AD`, w.damage],
         [`棒を鍛えた分（Lv ${c.weaponLv}）`, wp - w.damage],
         ['腕立て伏せ', udetate],
         ['アイテム', st.ad - udetate],
+        ['AD の倍率（グローブ・朝練）の分', ad - wp - st.ad],
       ],
       ap: [
         ['魔法少女ごっこ', mahou],
@@ -238,7 +239,7 @@ function colMults(k: Calc, c: Cfg): Record<ColId, number> {
   const w = WEAPONS.find((x) => x.id === c.weapon) ?? WEAPONS[0];
   const chain = k.st.impactMul * impactScale(k.imp);
   return {
-    weapon: (k.ad / w.damage) * k.st.power * k.st.weaponMul * k.critF,
+    weapon: (k.ad / w.damage) * k.st.power * k.critF,
     phys: mean(ofKind('phys').map((s) => skillMult(s, k))),
     magic: mean(ofKind('magic').map((s) => skillMult(s, k))),
     true: mean(ofKind('true').map((s) => skillMult(s, k))),
@@ -301,7 +302,7 @@ const FMT: Record<string, (v: number) => string> = {
 function renderControls(): void {
   const el = $('controls');
   const presets = PRESETS.map((p) => `<button type="button" class="preset" data-preset="${p.id}" title="${esc(p.desc)}">${esc(p.name)}</button>`).join('');
-  const weapons = WEAPONS.map((w) => `<option value="${w.id}">${esc(`${w.emoji} ${w.name}（威力 ${w.damage}・重さ ${w.mass}）`)}</option>`).join('');
+  const weapons = WEAPONS.map((w) => `<option value="${w.id}">${esc(`${w.emoji} ${w.name}（AD ${w.damage}・重さ ${w.mass}）`)}</option>`).join('');
   const pas = PAS_IDS.map((id) => {
     const s = SKILL_MAP[id];
     return rangeRow(`p-${id}`, `${s.emoji} ${s.name}`, 0, s.max, 1, cfg.pas[id] ?? 0, (v) => `Lv ${v}`, s.up);
@@ -322,7 +323,7 @@ function renderControls(): void {
     <div class="ctl-block">
       <h2 class="ctl-title">武器と成長</h2>
       <div class="row"><div class="row-head"><label for="weapon">武器</label></div><select id="weapon">${weapons}</select></div>
-      ${rangeRow('weaponLv', '棒を鍛えた段階', 0, 40, 1, cfg.weaponLv, FMT.weaponLv, '1 段ごとに棒の威力 +10%')}
+      ${rangeRow('weaponLv', '棒を鍛えた段階', 0, 40, 1, cfg.weaponLv, FMT.weaponLv, '1 段ごとに武器の AD +10%')}
       ${rangeRow('kills', '衝撃で倒した数', 0, 2000, 50, cfg.kills, FMT.kills, `1 体ごとに衝撃力 +${IMPACT.perKill}`)}
       ${rangeRow('minutes', '経過時間', 0, 20, 1, cfg.minutes, FMT.minutes, '敵の体力の倍率に使う')}
       <label class="check"><input type="checkbox" id="shopMax" /> 購買部の強化を最大にする（スピードアタック）</label>
@@ -847,7 +848,7 @@ interface HeatRow {
 
 function heatRows(): HeatRow[] {
   const rows: HeatRow[] = [];
-  rows.push({ group: '成長', label: '🔨 棒を鍛える +5 段', title: '棒の威力 +50%（元の威力に対して）', next: { ...cfg, weaponLv: cfg.weaponLv + 5 } });
+  rows.push({ group: '成長', label: '🔨 棒を鍛える +5 段', title: '武器の AD +50%（元の AD に対して）', next: { ...cfg, weaponLv: cfg.weaponLv + 5 } });
   rows.push({ group: '成長', label: '🧱 衝撃で倒す +200 体', title: `衝撃力 +${(200 * IMPACT.perKill).toFixed(0)}`, next: { ...cfg, kills: cfg.kills + 200 } });
   for (const id of PAS_IDS) {
     const s = SKILL_MAP[id];

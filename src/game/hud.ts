@@ -329,13 +329,13 @@ export class Hud {
     }
     this.dash.style.opacity = g.player.dashCd > 0 ? '0.35' : '1';
     this.dash.textContent = g.player.dashCd > 0 ? '💨' : '💨 Shift';
-    // 棒の威力（「棒、育つ」と「棒を鍛える」で増えたとき）
-    const power = Math.round(g.weaponPower);
+    // AD（「棒、育つ」と「棒を鍛える」で増えたとき。棒のダメージ = AD）
+    const power = Math.round(g.ad);
     if (power !== this.growShown) {
       this.growShown = power;
       const grown = g.player.weaponBonus > 0 || g.weaponLv > 0;
       this.grow.style.display = grown ? 'block' : 'none';
-      this.grow.textContent = `🗡️ 棒の威力 ${power}${g.weaponLv > 0 ? `（鍛えた Lv ${g.weaponLv}）` : ''}`;
+      this.grow.textContent = `⚔️ AD ${power}${g.weaponLv > 0 ? `（鍛えた Lv ${g.weaponLv}）` : ''}`;
     }
 
     const sig = g.skills.actives.map((a) => `${a.id}${a.level}${a.evolved ? 'e' : ''}${a.brk ?? 0}`).join(',') + '|' + g.skills.passives.map((p) => `${p.id}${p.level}${p.brk ?? 0}`).join(',') + '|' + g.items.map((id) => `${id}${g.itemLv[id] ?? 1}`).join(',');

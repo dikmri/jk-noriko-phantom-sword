@@ -421,7 +421,7 @@ export type SkillTag = 'amount' | 'area' | 'knock' | 'swing' | 'launch';
 export type DmgKind = 'phys' | 'magic' | 'true' | 'impact';
 
 export const DMG_KINDS: Record<DmgKind, { name: string; icon: string; color: string; desc: string }> = {
-  phys: { name: '物理', icon: '⚔️', color: '#ffb04a', desc: '物理防御で減る。AD（物理攻撃力）で伸びる。AD は「棒の威力 + 強化とアイテムの AD」。' },
+  phys: { name: '物理', icon: '⚔️', color: '#ffb04a', desc: '物理防御で減る。AD（物理攻撃力）で伸びる。AD は「武器の AD（棒を鍛えると増える）+ 強化とアイテムの AD」。棒で叩いたダメージは AD の 100%。' },
   magic: { name: '魔法', icon: '🔮', color: '#c39bff', desc: '魔法防御で減る。AP（魔法攻撃力）で伸びる。' },
   true: { name: 'トゥルー', icon: '💠', color: '#ffffff', desc: '防御で減らない。硬い敵に強い。' },
   impact: { name: '衝撃', icon: '💥', color: '#ffe14d', desc: 'ふっ飛んだ敵や物がぶつかったときのダメージ。ぶつかる速さと重さで決まり、衝撃力（物理演算の攻撃力）で伸びる。物理防御が半分だけ効く。' },
@@ -446,7 +446,7 @@ export interface SkillDmg {
 export type Scope = 'weapon' | 'skill' | 'all' | 'impact' | 'dot' | 'guard' | 'heal' | 'move' | 'grow';
 
 export const SCOPE_INFO: Record<Scope, { icon: string; name: string; desc: string }> = {
-  weapon: { icon: '🗡️', name: '棒の攻撃', desc: 'ノリコが棒を振って敵に当てた攻撃（通常攻撃）だけに効く' },
+  weapon: { icon: '🗡️', name: '棒の攻撃', desc: 'ノリコが棒を振って敵に当てた攻撃（通常攻撃）だけに効く。棒のダメージは AD の 100%' },
   skill: { icon: '✨', name: 'スキルの攻撃', desc: '攻撃スキルが出す攻撃（弾・爆発・設置物など）だけに効く' },
   all: { icon: '💥', name: 'すべての攻撃', desc: '棒・スキル・巻き込み・物・爆発など、敵に当たったダメージ全部に効く（燃焼・毒・出血の毎秒のダメージは除く）' },
   impact: { icon: '🧱', name: '衝撃', desc: '吹き飛んだ敵や物がぶつかったとき（巻き込み・たたきつけ・落下）に効く' },
@@ -495,7 +495,7 @@ export const SKILLS: SkillDef[] = [
   { id: 'tornado', name: 'つむじ風', emoji: '🌪️', kind: 'active', rarity: 'rare', max: 5, tags: ['area', 'knock'], desc: '竜巻が敵と物を巻き上げて、どこかへ放り投げる。', up: '大きさと持続時間が増える', evo: { with: 'chuuni', name: '大竜巻', emoji: '🌀', desc: '校舎の壁まで引きはがす。' } },
   { id: 'stomp', name: '地団駄', emoji: '🦶', kind: 'active', rarity: 'common', max: 5, tags: ['area', 'knock'], desc: '地面を踏み鳴らし、まわりの敵を打ち上げる。', up: '範囲と打ち上げる高さが増える', evo: { with: 'konjou', name: '震度7', emoji: '🫨', desc: '校庭全体が揺れる。建物も崩れる。' } },
   { id: 'clone', name: '妄想分身', emoji: '👥', kind: 'active', rarity: 'rare', max: 5, tags: ['swing'], desc: '分身が現れ、あなたが決めたモーションで一緒に攻撃する。', up: '分身の数と威力が増える', evo: { with: 'mousou', name: '影分身の術', emoji: '🥷', desc: '6 体の分身がまわりを囲む。' } },
-  { id: 'slashwave', name: '斬撃波', emoji: '🌙', kind: 'active', rarity: 'common', max: 5, tags: ['swing'], desc: '棒を振り終わると、斬撃が前へ飛ぶ（【スキルの攻撃】）。威力は棒の威力で決まる。', up: '大きさ・貫通・威力が増える', evo: { with: 'chuuni', name: '次元斬', emoji: '🌌', desc: '壁もまとめて斬る、巨大な斬撃。' } },
+  { id: 'slashwave', name: '斬撃波', emoji: '🌙', kind: 'active', rarity: 'common', max: 5, tags: ['swing'], desc: '棒を振り終わると、斬撃が前へ飛ぶ（【スキルの攻撃】）。威力は AD で決まる。', up: '大きさ・貫通・威力が増える', evo: { with: 'chuuni', name: '次元斬', emoji: '🌌', desc: '壁もまとめて斬る、巨大な斬撃。' } },
   { id: 'boomsword', name: '爆裂剣', emoji: '💥', kind: 'active', rarity: 'rare', max: 5, tags: ['swing', 'area'], desc: '攻撃が当たると、ときどき爆発する。', up: '爆発する確率と範囲が増える', evo: { with: 'kiai', name: '連鎖爆裂', emoji: '🎆', desc: '必ず爆発する。爆発で倒すとまた爆発する。' } },
   { id: 'ufo', name: 'UFO召喚', emoji: '🛸', kind: 'active', rarity: 'rare', max: 5, desc: 'UFO が敵をさらい、高いところから落とす。', up: 'さらう数が増え、間隔が縮む', evo: { with: 'jishaku', name: '母船襲来', emoji: '👽', desc: '一度に 8 体をさらう。' } },
   { id: 'cat', name: '野良ネコ軍団', emoji: '🐈', kind: 'active', rarity: 'common', max: 5, tags: ['amount', 'knock'], desc: 'エサをあげていた野良ネコが助けに来る。', up: 'ネコの数と攻撃力が増える', evo: { with: 'un', name: '化け猫', emoji: '🐅', desc: '巨大化して敵を跳ね飛ばす。' } },
@@ -503,7 +503,7 @@ export const SKILLS: SkillDef[] = [
   { id: 'timestop', name: 'ザ・授業中', emoji: '⏱️', kind: 'active', rarity: 'epic', max: 5, desc: '授業中の 5 分は永遠。敵の時間が止まる。', up: '止まる時間が延び、間隔が縮む', evo: { with: 'naishin', name: '永遠の5時間目', emoji: '😴', desc: '止まっている敵へのダメージが 2 倍。' } },
   { id: 'nuke', name: '理科室の禁薬', emoji: '☢️', kind: 'active', rarity: 'epic', max: 5, tags: ['area'], desc: '混ぜてはいけない薬品を混ぜる。大爆発。', up: '間隔が縮み、範囲が広がる' },
   { id: 'bio', name: '妄想バイオ', emoji: '☠️', kind: 'active', rarity: 'common', max: 5, tags: ['area'], desc: '歩いた跡に毒の霧が残る（と本人は思っている。実際に残る）。霧に入った敵は毒でじわじわ弱る。', up: '霧の大きさ・毒の強さ・残る時間が増える', evo: { with: 'yokotobi', name: 'バイオハザード', emoji: '☣️', desc: '霧が倍の大きさになる。毒で倒れた敵からも霧が噴き出す。' } },
-  { id: 'grow', name: '棒、育つ', emoji: '🌱', kind: 'active', rarity: 'rare', max: 5, tags: ['swing'], desc: '【棒の攻撃】が当たるたびに、棒の威力が +1 される（分身の振りでも増える）。この登校のあいだ、ずっと残る。', up: '【棒の攻撃】でとどめを刺したとき、さらに威力が上がる', evo: { with: 'hayaben', name: '伝説の棒（自称）', emoji: '🌳', desc: '【棒の攻撃】が当たるたびに +3。とどめを刺すと、さらに +6。' } },
+  { id: 'grow', name: '棒、育つ', emoji: '🌱', kind: 'active', rarity: 'rare', max: 5, tags: ['swing'], desc: '【棒の攻撃】が当たるたびに、AD が +1 される（分身の振りでも増える）。この登校のあいだ、ずっと残る。', up: '【棒の攻撃】でとどめを刺したとき、さらに威力が上がる', evo: { with: 'hayaben', name: '伝説の棒（自称）', emoji: '🌳', desc: '【棒の攻撃】が当たるたびに +3。とどめを刺すと、さらに +6。' } },
   { id: 'banana', name: 'バナナの皮', emoji: '🍌', kind: 'active', rarity: 'common', max: 5, tags: ['amount', 'knock'], desc: 'まわりにバナナの皮をばらまく。踏んだ敵は派手に転んで、どこかへ飛んでいく。', up: '皮の数と、転んだときの勢いが増える', evo: { with: 'atsuzoko', name: 'バナナ地獄', emoji: '🍌', desc: '皮が 3 回まで踏める。転んだ敵は 2 倍飛ぶ。' } },
   { id: 'bowling', name: 'ボウリング部の勧誘', emoji: '🎳', kind: 'active', rarity: 'common', max: 5, tags: ['amount'], desc: '重いボウリング球を前へ転がす。並んだ敵がピンのように倒れる。', up: '球の大きさ・重さ・数が増える', evo: { with: 'jishaku', name: 'マグネット・ストライク', emoji: '🧲', desc: '3 つの球が、敵の多い方へ曲がっていく。' } },
   { id: 'poltergeist', name: 'ポルターガイスト', emoji: '👻', kind: 'active', rarity: 'rare', max: 5, tags: ['amount', 'area'], desc: '近くの机・いす・がれきが宙に浮き、敵へ飛んでいく。物が多い場所ほど強い。', up: '投げる数・範囲・威力が増える', evo: { with: 'mousou', name: '騒霊大行進', emoji: '🏚️', desc: '建物の壁まではがして投げつける。' } },
@@ -615,7 +615,7 @@ export const SKILLS: SkillDef[] = [
   { id: 'idaten', name: '韋駄天', emoji: '💨', kind: 'passive', rarity: 'rare', max: 2, desc: 'ダッシュを続けて 2 回使える。ダッシュの速さ +10%。', up: 'ダッシュの回数 +1、速さ +10%', scope: ['move'] },
   { id: 'hayaoki', name: '早寝早起き', emoji: '🌞', kind: 'passive', rarity: 'common', max: 5, desc: '経験値の玉を拾うたびに、HP が 0.3 回復する。', up: '回復する量 +0.3', scope: ['heal'] },
   { id: 'anki', name: '暗記パン', emoji: '🍞', kind: 'passive', rarity: 'common', max: 5, desc: '【スキルの攻撃】のダメージ +8%。', up: '【スキルの攻撃】のダメージ +8%', scope: ['skill'] },
-  { id: 'asaren', name: '部活の朝練', emoji: '🌅', kind: 'passive', rarity: 'common', max: 5, desc: '【棒の攻撃】のダメージ +10%。', up: '【棒の攻撃】のダメージ +10%', scope: ['weapon'] },
+  { id: 'asaren', name: '部活の朝練', emoji: '🌅', kind: 'passive', rarity: 'common', max: 5, desc: 'AD +8%（棒で叩いたダメージと、物理スキルが伸びる）。', up: 'AD +8%', scope: ['weapon', 'skill'] },
   { id: 'zekkouchou', name: '絶好調', emoji: '😎', kind: 'passive', rarity: 'common', max: 5, desc: 'HP が 80% 以上のとき、【すべての攻撃】のダメージ +8%。', up: 'HP が多いときのダメージ +8%', scope: ['all'] },
   { id: 'yokotobi', name: '反復横跳び', emoji: '↔️', kind: 'passive', rarity: 'common', max: 5, desc: 'ダッシュの待ち時間 -15%。ダッシュでぶつかった敵に物理ダメージを与えて弾き飛ばす。', up: '待ち時間 -15%、弾く力が増える', scope: ['move'] },
 ];
@@ -681,7 +681,7 @@ export const COMBOS: ComboDef[] = [
   { id: 'icerink', a: 'blizzard', b: 'bowling', name: 'アイスリンク', desc: '凍った敵は床との摩擦がない。ボウリング球に当たると遠くまで滑っていく。' },
   { id: 'slapstick', a: 'banana', b: 'milk', name: 'すべり芸', desc: '牛乳の水たまりの上でバナナを踏んだ敵は、3 倍の勢いで飛ぶ。' },
   { id: 'growslash', a: 'grow', b: 'slashwave', name: '育つ斬撃', desc: '斬撃波の威力も、育った分だけ上がる。' },
-  { id: 'growclone', a: 'grow', b: 'clone', name: '分身も育てる', desc: '分身の振りが当たっても、棒の威力が上がる。' },
+  { id: 'growclone', a: 'grow', b: 'clone', name: '分身も育てる', desc: '分身の振りが当たっても、AD が上がる。' },
   { id: 'growboom', a: 'grow', b: 'boomsword', name: '育つ爆発', desc: '爆裂剣の爆発に、育った威力の 30% が乗る。' },
   { id: 'kinjiro', a: 'poltergeist', b: 'statue', name: '金次郎、飛ぶ', desc: '落ちた金次郎像を、ポルターガイストが真っ先に投げつける。' },
   { id: 'gather', a: 'gravity', b: 'fire', name: '一網打尽', desc: '妄想ファイアが、グラビデの渦の中心を狙う。' },
@@ -713,7 +713,7 @@ export const MAX_PASSIVES = 6;
 
 // ------------------------------------------------------------------ アイテム
 /** アイテムが上げる能力値。cooldown・area・moveSpeed・weaponMass・knockback・power・damageTaken・〜Mul は割合（0.12 で 12%） */
-export type ItemStat = 'ad' | 'ap' | 'armorPen' | 'magicPen' | 'physDef' | 'magicDef' | 'crit' | 'critDmg' | 'impactMul' | 'imp' | 'impMul' | 'dotMul' | 'slamMul' | 'lifesteal' | 'envResist' | 'coinMul' | 'cooldown' | 'area' | 'moveSpeed' | 'weaponMass' | 'knockback' | 'skillMul' | 'apMul' | 'power' | 'damageTaken' | 'amount' | 'maxHp' | 'regen' | 'attackSpeed' | 'luck' | 'weaponMul' | 'xpGain';
+export type ItemStat = 'ad' | 'ap' | 'armorPen' | 'magicPen' | 'physDef' | 'magicDef' | 'crit' | 'critDmg' | 'impactMul' | 'imp' | 'impMul' | 'dotMul' | 'slamMul' | 'lifesteal' | 'envResist' | 'coinMul' | 'cooldown' | 'area' | 'moveSpeed' | 'weaponMass' | 'knockback' | 'skillMul' | 'apMul' | 'power' | 'damageTaken' | 'amount' | 'maxHp' | 'regen' | 'attackSpeed' | 'luck' | 'adMul' | 'xpGain';
 
 export interface ItemDef {
   id: string;
@@ -841,7 +841,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'ouendan', name: '応援団の旗', emoji: '🚩', rarity: 'rare', desc: '【棒の攻撃】が当たるたびに守りが 1 たまる（最大 20、4 秒で消える）。1 つにつき、受けるダメージ -1%。', link: { tags: ['swing'], text: '棒で殴りながら守る' }, scope: ['weapon', 'guard'] },
   { id: 'sunglasses', name: 'サングラス', emoji: '🕶️', rarity: 'rare', desc: '物理防御の貫通 +15%。体力の多い敵ほど、【すべての攻撃】のダメージが増える（最大 +20%。ボスはさらに +10%）。', stats: { armorPen: 0.15 }, link: { kinds: ['phys'], text: '硬くて大きい敵に' }, scope: ['all'] },
   { id: 'dice', name: '幸運のサイコロ', emoji: '🎲', rarity: 'common', desc: '運 +25%（珍しいスキルや回復アイテムが出やすく、宝箱の中身も増えやすい。運が 45% 以上なら、レベルアップの選択肢 +1）。', stats: { luck: 0.25 }, scope: ['grow'] },
-  { id: 'glove', name: 'ボクシンググローブ', emoji: '🥊', rarity: 'common', desc: '【棒の攻撃】のダメージ +20%。', stats: { weaponMul: 0.2 }, scope: ['weapon'], link: { tags: ['swing'], text: '棒で殴るほど強くなるスキルと相性がよい' } },
+  { id: 'glove', name: 'ボクシンググローブ', emoji: '🥊', rarity: 'common', desc: 'AD +15%（棒で叩いたダメージと、物理スキルが伸びる）。', stats: { adMul: 0.15 }, scope: ['weapon', 'skill'], link: { tags: ['swing'], text: '棒で殴るほど強くなるスキルと相性がよい' } },
   { id: 'bell', name: '自転車のベル', emoji: '🔔', rarity: 'rare', desc: '【棒の攻撃】を 6 回当てるごとに、ノリコのまわり 3.5m の敵へ衝撃波（衝撃ダメージ 25 + AD の 30%）。敵は 0.5 秒気絶する。', scope: ['weapon'] },
   { id: 'shiomusubi', name: '塩むすび', emoji: '🍙', rarity: 'common', desc: '【棒の攻撃】で敵を倒すたびに、HP が 1.5 回復する。', scope: ['weapon', 'heal'] },
   { id: 'kandenchi', name: '予備の乾電池', emoji: '🔋', rarity: 'common', desc: '【スキルの攻撃】のダメージ +15%。', stats: { skillMul: 0.15 }, scope: ['skill'] },
@@ -877,8 +877,8 @@ export interface Stats {
   crit: number;
   knockback: number;
   xpGain: number;
-  /** 【棒の攻撃】のダメージの倍率（部活の朝練・ボクシンググローブ） */
-  weaponMul: number;
+  /** AD の倍率（部活の朝練・ボクシンググローブ） */
+  adMul: number;
   amount: number;
   luck: number;
   revive: number;

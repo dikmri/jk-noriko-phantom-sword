@@ -171,7 +171,7 @@ export function showWeaponSelect(d: UiDeps, rule: RuleDef, onPick: (w: WeaponDef
       h('div', { class: 'weapon-emoji' }, open ? w.emoji : '🔒'),
       h('div', { class: 'weapon-name' }, open ? w.name : '？？？'),
       open ? h('div', { class: 'weapon-desc' }, w.desc) : h('div', { class: 'weapon-desc' }, `解放条件: ${w.unlock!.text}`),
-      open ? h('div', { class: 'weapon-stats' }, bar('威力', w.damage, 42), bar('重さ', w.mass, 8), bar('長さ', w.length, 1.6), bar('速さ', w.swingSpeed, 26)) : null,
+      open ? h('div', { class: 'weapon-stats' }, bar('AD', w.damage, 42), bar('重さ', w.mass, 8), bar('長さ', w.length, 1.6), bar('速さ', w.swingSpeed, 26)) : null,
     );
     if (open) {
       card.addEventListener('click', () => {
@@ -305,7 +305,7 @@ export function describeChoice(c: Choice): { emoji: string; name: string; tag: s
     return { emoji: it.emoji, name: it.name, tag: `★${c.level - 1} → ★${c.level}`, desc: `効果が ×${itemPow(c.level).toFixed(1)} になる（短所は増えない）。\n${it.desc}`, cls: 'item up' };
   }
   if (c.kind === 'weapon') {
-    return { emoji: '🔨', name: '棒を鍛える', tag: `Lv ${c.level - 1} → ${c.level}`, desc: '【棒の攻撃】のダメージ +10%（何回でも選べる）。振る速さも少し上がる（+30% まで）。\n棒の威力は AD に足されるので、AD で強くなるスキルも少し強くなる。', cls: 'up weapon' };
+    return { emoji: '🔨', name: '棒を鍛える', tag: `Lv ${c.level - 1} → ${c.level}`, desc: '武器の AD +10%（何回でも選べる）。振る速さも少し上がる（+30% まで）。\n棒で叩いたダメージは AD の 100% なので、そのまま強くなる。AD で伸びる物理スキルも強くなる。', cls: 'up weapon' };
   }
   const def = SKILL_MAP[c.id];
   if (c.kind === 'break') {
