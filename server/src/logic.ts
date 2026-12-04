@@ -112,3 +112,31 @@ export async function sha256hex(data: Uint8Array | string): Promise<string> {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf as BufferSource));
   return [...h].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
+
+// ------------------------------------------------------------------ ランキングの SQL（D1 / SQLite）
+export type Period = 'day' | 'week' | 'month' | 'all';
+/** ランキングに載せる件数 */
+export const RANKING_LIMIT = 100;
+
+/** 期間と状態の絞り込み。onlyVerified なら検証済みだけ。 */
+export function runFilter(p: Period, keys: { day: string; week: string; month: string }, onlyVerified: boolean): { where: string; args: string[] } {
+  const where = (p === 'all' ? '1 = 1' : `${p} = ?`) + (onlyVerified ? " AND status = 'verified'" : " AND status IN ('submitted','verified')");
+  return { where, args: p === 'all' ? [] : [keys[p]] };
+}
+
+/** ランキングの一覧（速い順）。同じ人の記録も、記録ごとに別の順位で載せる。 */
+export function rankingSql(where: string): string {
+  return `SELECT id, name, time_ms, level, kills, weapon, route, submitted_at, status, ver, ok_reports, ng_reports, (replay IS NOT NULL) AS has_replay, player
+     FROM runs WHERE ${where} ORDER BY time_ms, submitted_at LIMIT ${RANKING_LIMIT}`;
+}
+
+/** 送った記録より上にある記録の数（引数: 絞り込みの値, time_ms, time_ms, submitted_at）。同じタイムなら先に送った記録が上。 */
+export function rankOfSql(where: string): string {
+  return `SELECT COUNT(*) AS n FROM runs WHERE ${where} AND (time_ms < ? OR (time_ms = ? AND submitted_at < ?))`;
+}
+
+/** 古いリプレイを消す（引数: これより前に送った記録が対象）。全期間のランキングに載っている記録のリプレイは残す。 */
+export function pruneReplaySql(): string {
+  return `UPDATE runs SET replay = NULL WHERE replay IS NOT NULL AND submitted_at < ? AND id NOT IN (
+        SELECT id FROM runs WHERE status IN ('submitted','verified') ORDER BY time_ms, submitted_at LIMIT ${RANKING_LIMIT})`;
+}

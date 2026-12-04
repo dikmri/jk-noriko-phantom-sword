@@ -14,7 +14,7 @@ import { Hud, StackInfo } from './hud';
 import { Pickups } from './pickups';
 import { Player } from './player';
 import { Projectiles } from './projectiles';
-import { applyChoice, Choice, choicePool, computeStats, endlessPlan, foeScale, isItemLevel, ITEM_MAX_LV, itemPow, makeRng, starText, Owned, rollChoices, rollItemChoices, screenBearing, skillScale, weaponTrain } from './rules';
+import { IMPACT, applyChoice, Choice, choicePool, computeStats, endlessPlan, foeScale, isItemLevel, ITEM_MAX_LV, itemPow, makeRng, starText, Owned, rollChoices, rollItemChoices, screenBearing, skillScale, weaponTrain } from './rules';
 import { CarrySkill, Skills } from './skills';
 import { ItemFx } from './itemFx';
 import { Detours } from './detour';
@@ -89,7 +89,7 @@ export interface Carry {
   passives: Owned[];
   items: string[];
   itemLv: Record<string, number>;
-  stack: { ad: number; hp: number; ap: number };
+  stack: { ad: number; hp: number; ap: number; imp?: number };
   weaponBonus: number;
   /** 棒を鍛えた段階 */
   weaponLv: number;
@@ -228,7 +228,7 @@ export class Game {
   items: string[] = [];
   itemLv: Record<string, number> = {};
   /** 倒すほど育つアイテム（プロテイン・優等生の手帳）でたまった分 */
-  stack = { ad: 0, hp: 0, ap: 0 };
+  stack = { ad: 0, hp: 0, ap: 0, imp: 0 };
   /** アイテムの効果の待ち時間など */
   private itemT: Record<string, number> = {};
   /** 棒を鍛えた段階（上限なし） */
@@ -319,7 +319,7 @@ export class Game {
     this.xpNeed = xpForLevel(c.level);
     this.items = [...c.items];
     this.itemLv = { ...c.itemLv };
-    this.stack = { ...c.stack };
+    this.stack = { imp: 0, ...c.stack };
     this.rerolls = c.rerolls;
     this.banishes = c.banishes;
     this.banished = [...c.banished];
@@ -409,6 +409,16 @@ export class Game {
   /** AP（魔法攻撃力） */
   get ap(): number {
     return this.stats.ap;
+  }
+
+  /** 衝撃力（物理演算の攻撃力）: 能力値の分 + 衝撃で倒して積み上げた分 + てこの原理（AD）・科学部の爆風実験（AP）の分 */
+  get imp(): number {
+    return this.stats.imp + (this.stack.imp ?? 0) * this.stats.impMul + IMPACT.adShare * this.ad * this.ip('teko') + IMPACT.apShare * this.ap * this.ip('bakufuu');
+  }
+
+  /** 巻き込み・たたきつけ・物・落下などの衝撃で倒したとき。衝撃力が少しずつ積み上がる（上限なし）。 */
+  onImpactKill(): void {
+    this.stack.imp = (this.stack.imp ?? 0) + IMPACT.perKill;
   }
 
   hasItem(id: string): boolean {
@@ -884,6 +894,7 @@ export class Game {
       ['🗡️ 棒の威力（鍛えた段階）', `${Math.round(this.weaponPower)}（Lv ${this.weaponLv}）`],
       ['⚔️ AD（物理攻撃力）', `${Math.round(this.ad)}`],
       ['🔮 AP（魔法攻撃力）', `${Math.round(this.ap)}`],
+      ['🧱 衝撃力（物理演算の攻撃力）', `${Math.round(this.imp)}（衝撃ダメージ +${Math.round(this.imp)}%）`],
       ['💪 威力', `×${s.power.toFixed(2)}`],
       ['🛡️ 物理防御', `${Math.round(s.physDef)}`],
       ['🧿 魔法防御', `${Math.round(s.magicDef)}`],
@@ -898,7 +909,7 @@ export class Game {
       ['🌀 範囲', `×${s.area.toFixed(2)}`],
       ['✨ スキルの威力', `×${s.skillMul.toFixed(2)}`],
       ['🎯 飛び道具の数', `+${s.amount}`],
-      ...(this.stack.ad || this.stack.ap || this.stack.hp ? [['🥤 育った分', `AD +${Math.round(this.stack.ad)} / AP +${Math.round(this.stack.ap)} / HP +${Math.round(this.stack.hp)}`] as [string, string]] : []),
+      ...(this.stack.ad || this.stack.ap || this.stack.hp || this.stack.imp ? [['🥤 育った分', `AD +${Math.round(this.stack.ad)} / AP +${Math.round(this.stack.ap)} / 衝撃力 +${Math.round(this.stack.imp ?? 0)} / HP +${Math.round(this.stack.hp)}`] as [string, string]] : []),
       ...(s.projSpeed !== 1 ? [['🥎 飛び道具の速さ', `×${s.projSpeed.toFixed(2)}`] as [string, string]] : []),
       ...(s.bigMul !== 1 ? [['👊 エリートとボスへのダメージ', `×${s.bigMul.toFixed(2)}`] as [string, string]] : []),
       ...this.itemFx.statLines().map((t) => [t, ''] as [string, string]),

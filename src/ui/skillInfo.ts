@@ -37,6 +37,8 @@ export function dmgBadge(id: string): HTMLElement | null {
   const parts = [`${k.icon}${k.name}`];
   if (d.ad) parts.push(`AD ${Math.round(d.ad * 100)}%`);
   if (d.ap) parts.push(`AP ${Math.round(d.ap * 100)}%`);
+  // 衝撃は、すべて衝撃力で伸びる（rules.ts の impactScale）
+  if (d.kind === 'impact') parts.push('衝撃力 100%');
   if (d.dot) parts.push(d.dot === 'bleed' ? '出血' : d.dot === 'burn' ? '燃焼' : '毒');
   return h('span', { class: `dmg-badge dmg-${d.kind}`, title: k.desc }, parts.join(' '));
 }

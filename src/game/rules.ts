@@ -110,7 +110,7 @@ export function baseStats(): Stats {
     power: 1, attackSpeed: 1, moveSpeed: 1, maxHp: TUNE.playerHp, regen: 0, magnet: 1, area: 1, cooldown: 1,
     crit: 0, knockback: 1, xpGain: 1, amount: 0, luck: 0, revive: 0, weaponLength: 1, damageTaken: 1,
     weaponMass: 1, dashCooldown: 1, dashBump: 0, killHeal: 0, thorns: 0,
-    ad: 0, ap: 0, armorPen: 0, magicPen: 0, physDef: 0, magicDef: 0, critDmg: 2, impactMul: 1, dotMul: 1, slamMul: 1, lifesteal: 0, envResist: 0, coinMul: 1,
+    ad: 0, ap: 0, armorPen: 0, magicPen: 0, physDef: 0, magicDef: 0, critDmg: 2, impactMul: 1, imp: 0, impMul: 1, dotMul: 1, slamMul: 1, lifesteal: 0, envResist: 0, coinMul: 1,
     skillMul: 1, apMul: 1, projSpeed: 1, projKnock: 1, bigMul: 1, momentum: 0, overkill: 0,
     dashCharges: 1, dashSpeed: 1, xpHeal: 0, fullHp: 0, weaponMul: 1,
   };
@@ -150,7 +150,7 @@ export function computeStats(passives: Owned[], shop: ShopLevels, items: readonl
   s.dashBump = lv('yokotobi') > 0 ? 6 + 2 * lv('yokotobi') : 0;
   s.killHeal = 2 * lv('tomato');
   s.thorns = lv('gabyou') > 0 ? 4 + 8 * lv('gabyou') : 0;
-  s.impactMul *= 1 + 0.12 * lv('hizageri');
+  s.imp += IMPACT.hizageri * lv('hizageri');
   s.dotMul *= 1 + 0.12 * lv('yofukashi');
   s.crit += 0.02 * lv('megane');
   s.critDmg += 0.15 * lv('megane');
@@ -166,7 +166,7 @@ export function computeStats(passives: Owned[], shop: ShopLevels, items: readonl
   s.skillMul *= 1 + 0.08 * lv('anki');
   s.weaponMul *= 1 + 0.1 * lv('asaren');
   // アイテム: 割合のものは掛け算、そのほかは足し算。★と「部活の掛け持ち」で数値が増える（短所は増えない）
-  const MUL = new Set(['cooldown', 'area', 'moveSpeed', 'weaponMass', 'knockback', 'impactMul', 'dotMul', 'slamMul', 'coinMul', 'power', 'damageTaken', 'skillMul', 'apMul', 'attackSpeed', 'weaponMul', 'xpGain']);
+  const MUL = new Set(['cooldown', 'area', 'moveSpeed', 'weaponMass', 'knockback', 'impactMul', 'impMul', 'dotMul', 'slamMul', 'coinMul', 'power', 'damageTaken', 'skillMul', 'apMul', 'attackSpeed', 'weaponMul', 'xpGain']);
   const boost = 1 + 0.06 * lv('kakemochi');
   const add = (k: keyof Stats, v: number) => {
     if (MUL.has(k)) s[k] *= 1 + v;
@@ -181,6 +181,7 @@ export function computeStats(passives: Owned[], shop: ShopLevels, items: readonl
     for (const [k, v] of Object.entries(def.cost ?? {}) as [keyof Stats, number][]) add(k, v);
   }
   s.ap *= s.apMul;
+  s.imp = impPower(s);
   // 几帳面なノート: 会心が出ない
   if (items.includes('note')) s.crit = 0;
   s.cooldown = Math.max(0.3, s.cooldown);
@@ -199,6 +200,24 @@ export function mitigate(kind: DmgKind, armor: number, mr: number, armorPen: num
   if (kind === 'magic') return 100 / (100 + Math.max(0, mr * (1 - magicPen)));
   const a = Math.max(0, armor * (1 - armorPen)) * (kind === 'impact' ? 0.5 : 1);
   return 100 / (100 + a);
+}
+
+/**
+ * 衝撃力（物理演算の攻撃力）の数値。AD・AP と同じように育てられる 3 つ目の攻撃力。
+ * knock / mass: 吹き飛ばす力・棒の重さが 1 倍から増えた分（1.0 増えるごと）に足す衝撃力
+ * hizageri: ひざ蹴り 1 レベルの衝撃力 / perKill: 衝撃（巻き込み・たたきつけ・物・落下）で倒すたびに積み上がる衝撃力
+ * adShare / apShare: てこの原理・科学部の爆風実験で、AD・AP のうち衝撃力に加える割合
+ */
+export const IMPACT = { knock: 30, mass: 20, hizageri: 12, perKill: 0.05, adShare: 0.25, apShare: 0.25 };
+
+/** 能力値から決まる衝撃力（積み上げ・AD と AP からの分は game.ts の imp で足す）。マイナスにはしない。 */
+export function impPower(s: Pick<Stats, 'imp' | 'knockback' | 'weaponMass' | 'impMul'>): number {
+  return Math.max(0, (s.imp + IMPACT.knock * Math.max(0, s.knockback - 1) + IMPACT.mass * Math.max(0, s.weaponMass - 1)) * s.impMul);
+}
+
+/** 衝撃力による【衝撃】ダメージの倍率。衝撃力 1 につき +1%。 */
+export function impactScale(imp: number): number {
+  return 1 + Math.max(0, imp) / 100;
 }
 
 /** 反映率によるスキルの威力の倍率。AD・AP が 1 上がるごとに、反映率 × 1% 強くなる。 */

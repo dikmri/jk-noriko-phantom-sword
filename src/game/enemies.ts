@@ -6,7 +6,7 @@ import { log } from '../log';
 import { emojiSprite } from '../core/assets';
 import { DmgKind, ELITES, EliteKind, ENEMIES, ENEMY_MODEL_ASSET, EnemyBehavior, EnemyDef, enemyDmgScale, enemyHpScale, TUNE } from './defs';
 import { MoreEnemies } from './enemiesMore';
-import { mitigate } from './rules';
+import { impactScale, mitigate } from './rules';
 import { SH, ZONE } from './fx';
 import type { Game } from './game';
 import { ARENA } from './world';
@@ -317,7 +317,7 @@ export class EnemyManager {
     const armor = this.armorOf(e);
     const mr = this.mrOf(e);
     let dmg = amount * g.rule.dealt * mitigate(kind, armor, mr, st.armorPen, st.magicPen);
-    if (kind === 'impact') dmg *= st.impactMul * g.pinsMul();
+    if (kind === 'impact') dmg *= st.impactMul * g.pinsMul() * impactScale(g.imp);
     if (src === 'slam') dmg *= st.slamMul;
     if (kind !== 'true' && g.hasItem('tenbin')) dmg *= 1 + ((kind === 'magic' ? mr : armor) / 100) * 0.25 * g.ip('tenbin');
     if (e.bleed > 0) {
@@ -466,6 +466,7 @@ export class EnemyManager {
       g.fx.poof({ x: e.x, y: e.y, z: e.z }, 1, 0xb8f0a0);
     }
     const chain = src === 'chain' || src === 'slam' || src === 'prop' || src === 'drown' || src === 'traffic' || e.chained;
+    if (chain || src === 'fall') g.onImpactKill();
     g.onEnemyKilled(e, chain);
     g.skills.onEnemyKilled(e, src);
     if (e.def.boss) {

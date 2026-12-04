@@ -424,7 +424,7 @@ export const DMG_KINDS: Record<DmgKind, { name: string; icon: string; color: str
   phys: { name: '物理', icon: '⚔️', color: '#ffb04a', desc: '物理防御で減る。AD（物理攻撃力）で伸びる。AD は「棒の威力 + 強化とアイテムの AD」。' },
   magic: { name: '魔法', icon: '🔮', color: '#c39bff', desc: '魔法防御で減る。AP（魔法攻撃力）で伸びる。' },
   true: { name: 'トゥルー', icon: '💠', color: '#ffffff', desc: '防御で減らない。硬い敵に強い。' },
-  impact: { name: '衝撃', icon: '💥', color: '#ffe14d', desc: 'ふっ飛んだ敵や物がぶつかったときのダメージ。ぶつかる速さと重さで決まる。物理防御が半分だけ効く。' },
+  impact: { name: '衝撃', icon: '💥', color: '#ffe14d', desc: 'ふっ飛んだ敵や物がぶつかったときのダメージ。ぶつかる速さと重さで決まり、衝撃力（物理演算の攻撃力）で伸びる。物理防御が半分だけ効く。' },
 };
 
 /** スキルのダメージ。ad/ap は反映率（AD・AP が 1 上がるごとに威力が何 % 上がるか）。dot は与える継続ダメージ */
@@ -604,7 +604,7 @@ export const SKILLS: SkillDef[] = [
   { id: 'gabyou', name: '画びょう', emoji: '📌', kind: 'passive', rarity: 'common', max: 5, desc: '体当たりしてきた敵に画びょうが刺さり、ダメージを返して弾き飛ばす。', up: '返すダメージ +8', scope: ['guard'] },
   { id: 'udetate', name: '腕立て伏せ', emoji: '🏋️', kind: 'passive', rarity: 'common', max: 5, desc: 'AD（物理攻撃力）+6。【棒の攻撃】と、AD で強くなる【スキルの攻撃】が強くなる。', up: 'AD +6', scope: ['weapon', 'skill'] },
   { id: 'mahou', name: '魔法少女ごっこ', emoji: '🪄', kind: 'passive', rarity: 'common', max: 5, desc: 'AP（魔法攻撃力）+12。AP で強くなる【スキルの攻撃】（魔法スキル）が強くなる。', up: 'AP +12', scope: ['skill'] },
-  { id: 'hizageri', name: 'ひざ蹴り', emoji: '🦵', kind: 'passive', rarity: 'common', max: 5, desc: '【衝撃】ダメージ（巻き込み・たたきつけ・物・落下） +12%。', up: '衝撃ダメージ +12%', scope: ['impact'] },
+  { id: 'hizageri', name: 'ひざ蹴り', emoji: '🦵', kind: 'passive', rarity: 'common', max: 5, desc: '衝撃力 +12（【衝撃】ダメージ（巻き込み・たたきつけ・物・落下）が伸びる）。', up: '衝撃力 +12', scope: ['impact'] },
   { id: 'yofukashi', name: '夜ふかし', emoji: '🌙', kind: 'passive', rarity: 'common', max: 5, desc: '継続ダメージ（燃焼・毒・出血）+12%。', up: '継続ダメージ +12%', scope: ['dot'] },
   { id: 'megane', name: '伊達メガネ', emoji: '👓', kind: 'passive', rarity: 'common', max: 5, desc: '【棒の攻撃】と【スキルの攻撃】の会心率 +2%、会心ダメージ +15%。', up: '会心率 +2%、会心ダメージ +15%', scope: ['weapon', 'skill'] },
   { id: 'kakemochi', name: '部活の掛け持ち', emoji: '🏅', kind: 'passive', rarity: 'rare', max: 5, desc: 'アイテムの数値の効果 +6%。', up: 'アイテムの効果 +6%', scope: ['grow'] },
@@ -713,7 +713,7 @@ export const MAX_PASSIVES = 6;
 
 // ------------------------------------------------------------------ アイテム
 /** アイテムが上げる能力値。cooldown・area・moveSpeed・weaponMass・knockback・power・damageTaken・〜Mul は割合（0.12 で 12%） */
-export type ItemStat = 'ad' | 'ap' | 'armorPen' | 'magicPen' | 'physDef' | 'magicDef' | 'crit' | 'critDmg' | 'impactMul' | 'dotMul' | 'slamMul' | 'lifesteal' | 'envResist' | 'coinMul' | 'cooldown' | 'area' | 'moveSpeed' | 'weaponMass' | 'knockback' | 'skillMul' | 'apMul' | 'power' | 'damageTaken' | 'amount' | 'maxHp' | 'regen' | 'attackSpeed' | 'luck' | 'weaponMul' | 'xpGain';
+export type ItemStat = 'ad' | 'ap' | 'armorPen' | 'magicPen' | 'physDef' | 'magicDef' | 'crit' | 'critDmg' | 'impactMul' | 'imp' | 'impMul' | 'dotMul' | 'slamMul' | 'lifesteal' | 'envResist' | 'coinMul' | 'cooldown' | 'area' | 'moveSpeed' | 'weaponMass' | 'knockback' | 'skillMul' | 'apMul' | 'power' | 'damageTaken' | 'amount' | 'maxHp' | 'regen' | 'attackSpeed' | 'luck' | 'weaponMul' | 'xpGain';
 
 export interface ItemDef {
   id: string;
@@ -850,6 +850,11 @@ export const ITEMS: ItemDef[] = [
   { id: 'ramune', name: 'ラムネ菓子', emoji: '🍬', rarity: 'common', desc: '【すべての攻撃】のダメージ +8%。移動速度 +5%。', stats: { moveSpeed: 0.05 }, scope: ['all', 'move'] },
   { id: 'ikari', name: '怒りマーク', emoji: '💢', rarity: 'rare', desc: 'HP が 50% 以下のとき、【すべての攻撃】のダメージ +30%。', scope: ['all'] },
   { id: 'sori', name: '雪遊びのソリ', emoji: '🛷', rarity: 'common', desc: '【衝撃】ダメージ（巻き込み・たたきつけ・物・落下） +25%。吹き飛んだ敵がよく滑る。', stats: { impactMul: 0.25 }, scope: ['impact'], link: { tags: ['knock', 'launch'], text: '吹き飛ばすスキルと相性がよい' } },
+  // ---- 衝撃力（物理演算の攻撃力）を伸ばす
+  { id: 'houngan', name: '砲丸投げの砲丸', emoji: '⚫', rarity: 'common', desc: '衝撃力 +40（【衝撃】ダメージ +40%）。', stats: { imp: 40 }, link: { kinds: ['impact'], tags: ['knock', 'launch'], text: '衝撃力を伸ばす' }, scope: ['impact'] },
+  { id: 'butsuri', name: '物理の参考書', emoji: '📘', rarity: 'epic', desc: '衝撃力 +25。さらに衝撃力を 30% 増やす（吹き飛ばす力・棒の重さから入る分にも掛かる）。', stats: { imp: 25, impMul: 0.3 }, link: { kinds: ['impact'], text: '衝撃力を大きく伸ばす' }, scope: ['impact'] },
+  { id: 'teko', name: 'てこの原理', emoji: '🔧', rarity: 'rare', desc: 'AD の 25% を衝撃力に加える（棒と物理スキルを育てるほど、ぶつけたダメージも伸びる）。', link: { kinds: ['phys', 'impact'], text: 'AD が衝撃力にもなる' }, scope: ['impact'] },
+  { id: 'bakufuu', name: '科学部の爆風実験', emoji: '🧪', rarity: 'rare', desc: 'AP の 25% を衝撃力に加える（魔法で吹き飛ばした敵がぶつかったダメージも、AP で伸びる）。', link: { kinds: ['magic', 'impact'], text: 'AP が衝撃力にもなる' }, scope: ['impact'] },
   { id: 'jersey', name: '学校指定ジャージ', emoji: '🧥', rarity: 'common', desc: '受けるダメージ -10%。移動速度 +4%。', stats: { damageTaken: -0.1, moveSpeed: 0.04 }, scope: ['guard', 'move'] },
   { id: 'suitou', name: '麦茶の水筒', emoji: '🫖', rarity: 'common', desc: '10 秒ごとに、HP が最大 HP の 4% 回復する。', scope: ['heal'] },
   { id: 'seiseki', name: '成績表', emoji: '📈', rarity: 'rare', desc: 'もらえる経験値 +15%。「棒を鍛える」を選ぶと、ときどき（25%）2 段上がる。', stats: { xpGain: 0.15 }, scope: ['grow'] },
@@ -902,6 +907,10 @@ export interface Stats {
   critDmg: number;
   /** 衝撃・継続・たたきつけダメージの倍率 */
   impactMul: number;
+  /** 衝撃力（物理演算の攻撃力）。1 につき【衝撃】ダメージ +1%。吹き飛ばす力・棒の重さを上げた分も入る（rules.ts の impPower） */
+  imp: number;
+  /** 衝撃力の倍率 */
+  impMul: number;
   dotMul: number;
   slamMul: number;
   /** 与えたダメージのうち回復する割合 */

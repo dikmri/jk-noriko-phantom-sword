@@ -9,7 +9,7 @@
  * 秘密の値（wrangler secret put で入れる。ファイルには書かない）:
  * - RUN_SECRET: 券の署名の鍵 / IP_SALT: IP を要約するときの塩 / ADMIN_KEY: 管理者の鍵
  */
-import { b64url, checkTiming, cleanName, originAllowed, periodKeys, sha256hex, signRun, verifyRun } from './logic';
+import { b64url, checkTiming, cleanName, originAllowed, periodKeys, pruneReplaySql, rankingSql, rankOfSql, runFilter, sha256hex, signRun, verifyRun, type Period } from './logic';
 
 // ------------------------------------------------------------------ D1 の型（使う分だけ）
 interface D1Result<T> {
@@ -45,7 +45,6 @@ const TICKET_TTL = 4 * 3600_000;
 /** これより古く、全期間の 100 位にも入らない記録は、リプレイを消す */
 const KEEP_REPLAY_MS = 40 * 86400_000;
 
-type Period = 'day' | 'week' | 'month' | 'all';
 
 class HttpError extends Error {
   constructor(public status: number, public code: string) {
@@ -164,18 +163,15 @@ async function finish(req: Request, env: Env, id: string): Promise<Response> {
     .bind(name, Math.round(m.timeMs), Math.round(m.realMs), Math.round(m.frames), Math.round(m.level), Math.round(m.kills), m.weapon, JSON.stringify(m.route), m.finalHash, now, k.day, k.week, k.month, replay, replay.length, sha, id)
     .run();
   const ranks: Record<Period, number | null> = { day: null, week: null, month: null, all: null };
-  for (const p of ['day', 'week', 'month', 'all'] as Period[]) ranks[p] = await rankOf(env, p, k, row.player, Math.round(m.timeMs));
+  for (const p of ['day', 'week', 'month', 'all'] as Period[]) ranks[p] = await rankOf(env, p, k, Math.round(m.timeMs), now);
   await prune(env, now);
   return json({ ok: true, id, ranks });
 }
 
-/** その人の、その期間の順位（自己ベストのとき）。自己ベストでなければ、自己ベストの順位。 */
-async function rankOf(env: Env, p: Period, k: ReturnType<typeof periodKeys>, player: string, timeMs: number): Promise<number | null> {
-  const where = p === 'all' ? '1 = 1' : `${p} = ?`;
-  const args = p === 'all' ? [] : [k[p]];
-  const best = await env.DB.prepare(`SELECT MIN(time_ms) AS t FROM runs WHERE status IN ('submitted','verified') AND player = ? AND ${where}`).bind(player, ...args).first<{ t: number | null }>();
-  const t = best?.t ?? timeMs;
-  const r = await env.DB.prepare(`SELECT COUNT(*) AS n FROM (SELECT player, MIN(time_ms) AS t FROM runs WHERE status IN ('submitted','verified') AND ${where} GROUP BY player) WHERE t < ?`).bind(...args, t).first<{ n: number }>();
+/** 送った記録の、その期間の順位（同じ人のほかの記録とも比べる）。 */
+async function rankOf(env: Env, p: Period, k: ReturnType<typeof periodKeys>, timeMs: number, submittedAt: number): Promise<number> {
+  const f = runFilter(p, k, false);
+  const r = await env.DB.prepare(rankOfSql(f.where)).bind(...f.args, timeMs, timeMs, submittedAt).first<{ n: number }>();
   return (r?.n ?? 0) + 1;
 }
 
@@ -183,11 +179,7 @@ async function rankOf(env: Env, p: Period, k: ReturnType<typeof periodKeys>, pla
 async function prune(env: Env, now: number): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM runs WHERE status = 'started' AND issued_at < ?").bind(now - 86400_000),
-    env.DB.prepare(
-      `UPDATE runs SET replay = NULL WHERE replay IS NOT NULL AND submitted_at < ? AND id NOT IN (
-        SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY player ORDER BY time_ms, submitted_at) AS rn, time_ms, submitted_at FROM runs WHERE status IN ('submitted','verified'))
-        WHERE rn = 1 ORDER BY time_ms, submitted_at LIMIT 100)`,
-    ).bind(now - KEEP_REPLAY_MS),
+    env.DB.prepare(pruneReplaySql()).bind(now - KEEP_REPLAY_MS),
   ]);
 }
 
@@ -198,14 +190,9 @@ async function rankings(req: Request, env: Env): Promise<Response> {
   if (!['day', 'week', 'month', 'all'].includes(p)) throw new HttpError(400, 'badPeriod');
   const onlyVerified = u.searchParams.get('verified') === '1';
   const k = periodKeys(Date.now());
-  const where = (p === 'all' ? '1 = 1' : `${p} = ?`) + (onlyVerified ? " AND status = 'verified'" : " AND status IN ('submitted','verified')");
-  const args = p === 'all' ? [] : [k[p]];
-  const rows = await env.DB.prepare(
-    `SELECT id, name, time_ms, level, kills, weapon, route, submitted_at, status, ver, ok_reports, ng_reports, (replay IS NOT NULL) AS has_replay, player FROM (
-       SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY time_ms, submitted_at) AS rn FROM runs WHERE ${where}
-     ) WHERE rn = 1 ORDER BY time_ms, submitted_at LIMIT 100`,
-  )
-    .bind(...args)
+  const f = runFilter(p, k, onlyVerified);
+  const rows = await env.DB.prepare(rankingSql(f.where))
+    .bind(...f.args)
     .all<Record<string, unknown>>();
   const me = u.searchParams.get('player');
   const list = rows.results.map((r, i) => ({
