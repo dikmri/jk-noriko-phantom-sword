@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- 暗い配色だけのページ（攻略本の図の見た目）。フォーム部品とスクロールバーも暗くする -->
+    <meta name="color-scheme" content="dark" />
+    <title>スキル相性図 | JKノリコのファントム・ソード</title>
+    <script type="module" crossorigin src="../../assets/skillmap-BAknEGsi.js"></script>
+    <link rel="modulepreload" crossorigin href="../../assets/synergy-2caGjbLm.js">
+    <link rel="stylesheet" crossorigin href="../../assets/skillmap-DQPPRPtC.css">
+  </head>
+  <body>
+    <header class="top">
+      <div class="top-inner">
+        <p class="eyebrow">開発用ツール</p>
+        <h1>スキル相性図</h1>
+        <p class="lead">
+          左の数値を動かすと、AD・AP・衝撃力と、スキルごとの倍率がその場で計算し直されます。数値はゲームの定義（<code>src/game/defs.ts</code>・<code>rules.ts</code>）をそのまま読み込んでいます。
+        </p>
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="controls" id="controls" aria-label="育て方の設定"></aside>
+      <main class="content">
+        <section class="panel" aria-labelledby="h-power">
+          <div class="panel-head">
+            <h2 id="h-power"><span class="num">1</span>三つの攻撃力</h2>
+            <p class="note">スキルの威力は、物理なら AD、魔法なら AP、衝撃なら衝撃力で伸びます。</p>
+          </div>
+          <div class="powers" id="powers"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="h-map">
+          <div class="panel-head">
+            <h2 id="h-map"><span class="num">2</span>勢力図</h2>
+            <p class="note">外側の円が攻撃スキル、内側の円が強化です。丸の大きさは、いまの設定での倍率です。丸を選ぶと、つながりと詳細が出ます。</p>
+          </div>
+          <div class="map-wrap">
+            <div class="map" id="map"></div>
+            <div class="detail" id="detail" aria-live="polite"></div>
+          </div>
+          <ul class="legend" id="map-legend"></ul>
+        </section>
+
+        <section class="panel" aria-labelledby="h-curve">
+          <div class="panel-head">
+            <h2 id="h-curve"><span class="num">3</span>噛み合い方（敵の体力の伸びとの比べ）</h2>
+            <p class="note">敵の体力は時間とともに増えます。倍率の線が敵の体力の線より下に来ると、その種類の攻撃は時間あたりの効き目が落ちています。</p>
+          </div>
+          <div class="curve-wrap">
+            <div class="curve" id="curve"></div>
+            <div class="eff" id="eff"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="h-heat">
+          <div class="panel-head">
+            <h2 id="h-heat"><span class="num">4</span>相性の表</h2>
+            <p class="note">強化を 1 段、またはアイテムを 1 個足したとき（持っているアイテムは、外したときに失う分）に、各列の倍率が何 % 変わるかです。いまの設定で計算し直します。</p>
+          </div>
+          <div class="table-wrapper" id="heat" tabindex="0" role="region" aria-labelledby="heat-caption"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="h-cluster">
+          <div class="panel-head">
+            <h2 id="h-cluster"><span class="num">5</span>固まると強い組み合わせ</h2>
+            <p class="note">相性（コンボ）・進化・強化の効き先でつながったスキルの集まりです。点数 = 集まりの平均の倍率 ×（1 + 0.1 × つながりの数）。つながりは、コンボを 2、共通の強化を 1、相性のよいアイテムを 1（4 つまで）と数えます。</p>
+          </div>
+          <div class="clusters" id="clusters"></div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
